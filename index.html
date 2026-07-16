@@ -1,0 +1,2321 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobCraft - AI简历优化工具</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>try { if (window.tailwind && window.tailwind.config) { /* production warning suppressed */ } } catch(e) {}</script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap');
+    * { font-family: 'Noto Sans SC', sans-serif; }
+    body { background: #f8fafc; }
+    .tab-active { border-bottom: 2px solid #3b82f6; color: #3b82f6; font-weight: 600; }
+    .match-tab-active { color: #3b82f6 !important; border-bottom: 2px solid #3b82f6; }
+    .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
+    .card-shadow { box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06); }
+    .hover-lift:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+    .fade-in { animation: fadeIn 0.3s ease-in; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .loading-spinner { border: 3px solid #e5e7eb; border-top: 3px solid #3b82f6; border-radius: 50%; width: 24px; height: 24px; animation: spin 0.8s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .template-card.selected { border: 3px solid #3b82f6; box-shadow: 0 0 0 2px rgba(59,130,246,0.3); }
+    .resume-preview { background: white; width: 210mm; min-height: 297mm; margin: 0 auto; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+    .resume-preview.locked, .resume-preview.locked * { user-select: none !important; -webkit-user-select: none !important; }
+    @media print { .no-print { display: none !important; } body { background: white; } }
+    .mark-indicator { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .mark-high { background: #22c55e; }
+    .mark-mid { background: #eab308; }
+    .mark-low { background: #ef4444; }
+    .dropzone { border: 2px dashed #cbd5e1; border-radius: 12px; transition: all 0.2s; }
+    .dropzone:hover, .dropzone.dragover { border-color: #3b82f6; background: #eff6ff; }
+    /* ====== Template 1: 极简主义 · 杂志风 ====== */
+    .tmpl-editorial {
+      font-family: 'Noto Sans SC', 'Georgia', serif;
+      padding: 40px 44px;
+      color: #1a1a1a;
+    }
+    .tmpl-editorial .name {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .tmpl-editorial .subtitle {
+      font-size: 11px;
+      color: #888;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      border-bottom: 2px solid #111;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+    }
+    .tmpl-editorial .contact-row {
+      display: flex;
+      gap: 20px;
+      font-size: 10px;
+      color: #555;
+      margin-bottom: 20px;
+    }
+    .tmpl-editorial .contact-row i { width: 14px; color: #111; }
+    .tmpl-editorial .section-title {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #111;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 4px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+    }
+    .tmpl-editorial .entry { margin-bottom: 10px; }
+    .tmpl-editorial .entry-header { font-weight: 600; font-size: 12px; }
+    .tmpl-editorial .entry-sub { font-size: 10px; color: #666; margin-bottom: 2px; }
+    .tmpl-editorial .entry-body { font-size: 10.5px; color: #444; line-height: 1.7; }
+    .tmpl-editorial .skill-tag {
+      display: inline-block;
+      background: #f0f0f0;
+      padding: 2px 10px;
+      border-radius: 2px;
+      font-size: 10px;
+      margin: 2px 4px 2px 0;
+      letter-spacing: 0.5px;
+    }
+    .tmpl-editorial .divider-dot { color: #ccc; margin: 0 6px; }
+
+    /* ====== Template 2: 渐变商务 ====== */
+    .tmpl-gradient {
+      padding: 0;
+      min-height: 297mm;
+      display: flex;
+    }
+    .tmpl-gradient .sidebar {
+      width: 33%;
+      background: linear-gradient(160deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: white;
+      padding: 36px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .tmpl-gradient .sidebar .name {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      line-height: 1.3;
+    }
+    .tmpl-gradient .sidebar .title {
+      font-size: 11px;
+      opacity: 0.7;
+      letter-spacing: 2px;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 12px;
+    }
+    .tmpl-gradient .sidebar .section-title {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      opacity: 0.8;
+      margin-bottom: 8px;
+    }
+    .tmpl-gradient .sidebar .contact-item {
+      font-size: 10px;
+      opacity: 0.8;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .tmpl-gradient .sidebar .skill-bar-bg {
+      height: 4px;
+      background: rgba(255,255,255,0.15);
+      border-radius: 2px;
+      margin-top: 2px;
+    }
+    .tmpl-gradient .sidebar .skill-bar-fill {
+      height: 4px;
+      background: linear-gradient(90deg, #e94560, #ff6b6b);
+      border-radius: 2px;
+    }
+    .tmpl-gradient .main-content {
+      width: 67%;
+      padding: 36px 28px 28px;
+    }
+    .tmpl-gradient .main-content .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: #1a1a2e;
+      border-bottom: 2px solid #e94560;
+      padding-bottom: 4px;
+      margin-bottom: 12px;
+      margin-top: 16px;
+    }
+    .tmpl-gradient .main-content .entry-header { font-weight: 600; font-size: 12px; color: #1a1a2e; }
+    .tmpl-gradient .main-content .entry-sub { font-size: 10px; color: #e94560; margin-bottom: 2px; }
+    .tmpl-gradient .main-content .entry-body { font-size: 10.5px; color: #444; line-height: 1.7; }
+
+    /* ====== Template 3: 马卡龙清新 ====== */
+    .tmpl-macaron {
+      padding: 32px 36px;
+      background: linear-gradient(135deg, #fef9f4 0%, #fff5f5 50%, #f4f9ff 100%);
+      min-height: 297mm;
+    }
+    .tmpl-macaron .header {
+      text-align: center;
+      margin-bottom: 24px;
+      position: relative;
+    }
+    .tmpl-macaron .header::after {
+      content: '';
+      display: block;
+      width: 60px;
+      height: 3px;
+      background: linear-gradient(90deg, #f8a5c2, #74b9ff);
+      margin: 12px auto 0;
+      border-radius: 2px;
+    }
+    .tmpl-macaron .name {
+      font-size: 28px;
+      font-weight: 600;
+      color: #2d3436;
+      letter-spacing: 2px;
+    }
+    .tmpl-macaron .subtitle {
+      font-size: 11px;
+      color: #b2bec3;
+      letter-spacing: 2px;
+      margin-top: 2px;
+    }
+    .tmpl-macaron .contact-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 10px;
+      color: #636e72;
+      margin-top: 8px;
+    }
+    .tmpl-macaron .section-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #e17055;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tmpl-macaron .section-title::before {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, #f8a5c2, transparent);
+    }
+    .tmpl-macaron .entry { margin-bottom: 10px; padding-left: 4px; border-left: 2px solid #f8a5c2; padding-left: 10px; }
+    .tmpl-macaron .entry-header { font-weight: 600; font-size: 12px; color: #2d3436; }
+    .tmpl-macaron .entry-sub { font-size: 10px; color: #e17055; }
+    .tmpl-macaron .entry-body { font-size: 10.5px; color: #636e72; line-height: 1.7; }
+    .tmpl-macaron .skill-tag {
+      display: inline-block;
+      background: #ffeaa7;
+      color: #2d3436;
+      padding: 2px 10px;
+      border-radius: 12px;
+      font-size: 10px;
+      margin: 2px 4px 2px 0;
+    }
+
+    /* ====== Template 4: 硅谷科技 ====== */
+    .tmpl-tech {
+      padding: 0;
+      min-height: 297mm;
+      background: #0d1117;
+      color: #c9d1d9;
+    }
+    .tmpl-tech .top-bar {
+      background: linear-gradient(90deg, #58a6ff, #3fb950, #d2a8ff);
+      height: 4px;
+    }
+    .tmpl-tech .content {
+      padding: 28px 32px;
+    }
+    .tmpl-tech .name {
+      font-size: 26px;
+      font-weight: 700;
+      color: #f0f6fc;
+    }
+    .tmpl-tech .subtitle {
+      font-size: 12px;
+      color: #58a6ff;
+      font-family: 'Courier New', monospace;
+      margin-bottom: 16px;
+    }
+    .tmpl-tech .contact-row {
+      display: flex;
+      gap: 16px;
+      font-size: 10px;
+      color: #8b949e;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .tmpl-tech .contact-row span { background: #21262d; padding: 2px 8px; border-radius: 4px; }
+    .tmpl-tech .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: #58a6ff;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid #21262d;
+      padding-bottom: 4px;
+    }
+    .tmpl-tech .entry { margin-bottom: 10px; }
+    .tmpl-tech .entry-header { font-weight: 600; font-size: 12px; color: #f0f6fc; }
+    .tmpl-tech .entry-sub { font-size: 10px; color: #3fb950; margin-bottom: 2px; }
+    .tmpl-tech .entry-body { font-size: 10.5px; color: #8b949e; line-height: 1.7; }
+    .tmpl-tech .skill-tag {
+      display: inline-block;
+      border: 1px solid #30363d;
+      color: #c9d1d9;
+      padding: 2px 10px;
+      border-radius: 4px;
+      font-size: 10px;
+      margin: 2px 4px 2px 0;
+      font-family: 'Courier New', monospace;
+    }
+    .tmpl-tech .skill-tag::before { content: '#'; color: #58a6ff; }
+
+    /* ====== Template 5: 新中式典雅 ====== */
+    .tmpl-chinoiserie {
+      padding: 0;
+      min-height: 297mm;
+      display: flex;
+      background: #faf8f5;
+    }
+    .tmpl-chinoiserie .left-border {
+      width: 8px;
+      background: linear-gradient(180deg, #8b4513, #a0522d, #cd853f, #a0522d, #8b4513);
+    }
+    .tmpl-chinoiserie .inner {
+      flex: 1;
+      padding: 32px 36px;
+    }
+    .tmpl-chinoiserie .header {
+      text-align: center;
+      border-bottom: 2px solid #8b4513;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      position: relative;
+    }
+    .tmpl-chinoiserie .header::before, .tmpl-chinoiserie .header::after {
+      content: '◆';
+      color: #cd853f;
+      font-size: 8px;
+      position: absolute;
+      bottom: -6px;
+    }
+    .tmpl-chinoiserie .header::before { left: 40%; }
+    .tmpl-chinoiserie .header::after { right: 40%; }
+    .tmpl-chinoiserie .name {
+      font-size: 28px;
+      font-weight: 600;
+      color: #2c1810;
+      letter-spacing: 6px;
+    }
+    .tmpl-chinoiserie .subtitle {
+      font-size: 11px;
+      color: #8b4513;
+      letter-spacing: 4px;
+      margin-top: 4px;
+    }
+    .tmpl-chinoiserie .contact-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      font-size: 10px;
+      color: #6b4423;
+      margin-top: 8px;
+    }
+    .tmpl-chinoiserie .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: #2c1810;
+      letter-spacing: 3px;
+      border-left: 3px solid #cd853f;
+      padding-left: 8px;
+      margin-top: 18px;
+      margin-bottom: 10px;
+    }
+    .tmpl-chinoiserie .entry { margin-bottom: 10px; }
+    .tmpl-chinoiserie .entry-header { font-weight: 600; font-size: 12px; color: #2c1810; }
+    .tmpl-chinoiserie .entry-sub { font-size: 10px; color: #8b4513; margin-bottom: 2px; }
+    .tmpl-chinoiserie .entry-body { font-size: 10.5px; color: #5a3e2b; line-height: 1.8; }
+    .tmpl-chinoiserie .skill-tag {
+      display: inline-block;
+      border: 1px solid #cd853f;
+      color: #6b4423;
+      padding: 2px 12px;
+      border-radius: 0;
+      font-size: 10px;
+      margin: 2px 4px 2px 0;
+    }
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  </style>
+</head>
+<body class="min-h-screen">
+  <!-- Nav -->
+  <nav class="gradient-bg text-white shadow-lg no-print">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <i class="fas fa-file-pen text-2xl"></i>
+        <span class="text-xl font-bold">JobCraft</span>
+        <span class="text-xs bg-white/20 px-2 py-0.5 rounded-full">免费 · 开源</span>
+      </div>
+      <div class="flex items-center gap-4 text-sm">
+        <button onclick="showToast('API Key 仅保存在本地浏览器')" class="hover:text-blue-200"><i class="fas fa-shield-alt mr-1"></i>隐私安全</button>
+        <a href="https://github.com" target="_blank" class="hover:text-blue-200"><i class="fab fa-github mr-1"></i>GitHub</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Layout -->
+  <div class="max-w-7xl mx-auto p-4 flex gap-4 no-print">
+    <!-- Left Sidebar: API Config + Upload -->
+    <div class="w-72 shrink-0 space-y-4">
+      <!-- API Config -->
+      <div class="bg-white rounded-xl p-4 card-shadow">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-key mr-1 text-blue-500"></i>模型接入</h3>
+        <div class="space-y-2 text-xs">
+          <div>
+            <label class="text-gray-500 block mb-1">API Key</label>
+            <input id="apiKey" type="password" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400" placeholder="sk-...">
+          </div>
+          <div>
+            <label class="text-gray-500 block mb-1">接口地址</label>
+            <input id="apiBase" value="https://api.deepseek.com" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+          </div>
+          <div>
+            <label class="text-gray-500 block mb-1">模型</label>
+            <select id="apiModel" onchange="autoSetBase()" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <optgroup label="DeepSeek">
+                <option value="deepseek-chat">deepseek-chat</option>
+                <option value="deepseek-v4-flash" selected>deepseek-v4-flash</option>
+                <option value="deepseek-reasoner">deepseek-reasoner (R1)</option>
+              </optgroup>
+              <optgroup label="OpenAI">
+                <option value="gpt-4o">gpt-4o</option>
+                <option value="gpt-4o-mini">gpt-4o-mini</option>
+                <option value="gpt-4.1">gpt-4.1</option>
+                <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+                <option value="gpt-4.1-nano">gpt-4.1-nano</option>
+              </optgroup>
+              <optgroup label="Anthropic">
+                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                <option value="claude-haiku-3-5-20241022">Claude Haiku 3.5</option>
+              </optgroup>
+              <optgroup label="Google">
+                <option value="gemini-2.5-flash-001">Gemini 2.5 Flash</option>
+                <option value="gemini-2.5-pro-001">Gemini 2.5 Pro</option>
+              </optgroup>
+              <optgroup label="Moonshot / Kimi">
+                <option value="moonshot-v1-8k">moonshot-v1-8k</option>
+                <option value="moonshot-v1-32k">moonshot-v1-32k</option>
+              </optgroup>
+              <optgroup label="Qwen / 通义千问">
+                <option value="qwen-plus">qwen-plus</option>
+                <option value="qwen-turbo">qwen-turbo</option>
+                <option value="qwen-max">qwen-max</option>
+              </optgroup>
+              <optgroup label="GLM / 智谱">
+                <option value="glm-4-plus">glm-4-plus</option>
+                <option value="glm-4-flash">glm-4-flash</option>
+              </optgroup>
+              <optgroup label="Baichuan / 百川">
+                <option value="baichuan4">baichuan4</option>
+              </optgroup>
+            </select>
+          </div>
+          <button onclick="saveApiConfig()" class="w-full bg-blue-500 text-white rounded-lg py-1.5 text-xs hover:bg-blue-600 transition">保存配置</button>
+          <div id="apiStatus" class="text-green-600 text-center hidden"><i class="fas fa-check-circle mr-1"></i>已保存（本地）</div>
+        </div>
+      </div>
+
+      <!-- Language Switch -->
+      <div class="bg-white rounded-xl p-4 card-shadow">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-language mr-1 text-blue-500"></i>输出语言</h3>
+        <div class="text-xs space-y-2">
+          <div class="flex items-center gap-2">
+            <select id="langSwitch" onchange="applyLang()" class="flex-1 border border-gray-200 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-blue-400">
+              <option value="auto">🌐 自动检测（根据 JD 语言）</option>
+              <option value="zh">🇨🇳 中文</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="ja">🇯🇵 日本語</option>
+              <option value="ko">🇰🇷 한국어</option>
+            </select>
+          </div>
+          <p class="text-gray-400 text-[10px] leading-relaxed">
+            ⚡ 当前检测到：<span id="langDetected">等待输入 JD...</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Upload Section -->
+      <div class="bg-white rounded-xl p-4 card-shadow">
+        <h3 class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-upload mr-1 text-blue-500"></i>导入资料</h3>
+        <div class="space-y-3 text-xs">
+          <div>
+            <label class="text-gray-500 block mb-1">招聘类型</label>
+            <select id="recruitType" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs">
+              <option value="intern">实习</option>
+              <option value="campus">校招</option>
+              <option value="social" selected>社招</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-gray-500 block mb-1 flex items-center gap-1">
+              上传简历
+              <span class="text-red-400">*</span>
+            </label>
+            <div id="resumeDropzone" class="dropzone p-3 text-center cursor-pointer" onclick="document.getElementById('resumeFile').click()">
+              <i class="fas fa-cloud-upload-alt text-xl text-gray-300 mb-0.5"></i>
+              <p class="text-gray-400 text-[10px]">点击或拖拽上传 PDF / Word / TXT</p>
+              <input id="resumeFile" type="file" accept=".pdf,.doc,.docx,.txt,.md" class="hidden">
+            </div>
+            <div id="resumeStatus" class="mt-1 hidden flex items-center gap-1.5 text-[10px] bg-green-50 text-green-700 px-2 py-1 rounded">
+              <i class="fas fa-check-circle"></i><span id="resumeFileName"></span>
+            </div>
+            <div id="resumeError" class="mt-1 hidden flex items-center gap-1.5 text-[10px] bg-red-50 text-red-600 px-2 py-1 rounded">
+              <i class="fas fa-exclamation-circle"></i><span id="resumeErrorMsg"></span>
+            </div>
+            <textarea id="resumeText" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs mt-1 focus:outline-none focus:ring-2 focus:ring-blue-400" rows="6" placeholder="上传文件后自动解析填入，或直接在此粘贴文本"></textarea>
+            <div id="debugError" class="mt-1 hidden text-[10px] text-red-500 bg-red-50 px-2 py-1 rounded"></div>
+          </div>
+          <div>
+            <label class="text-gray-500 block mb-1">上传证件照</label>
+            <input id="photoInput" type="file" accept="image/*" class="w-full text-xs">
+          </div>
+          <div>
+            <label class="text-gray-500 block mb-1">目标岗位 JD</label>
+            <textarea id="jdText" class="w-full border border-gray-200 rounded-lg px-3 py-1.5 text-xs" rows="6" placeholder="粘贴目标岗位的职位描述..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div class="flex-1 space-y-4">
+      <!-- Tabs -->
+      <div class="bg-white rounded-xl card-shadow">
+        <div class="flex border-b border-gray-200">
+          <button onclick="switchTab('match')" id="tab-match" class="tab-active px-6 py-3 text-sm transition">📊 匹配分析</button>
+          <button onclick="switchTab('resume')" id="tab-resume" class="px-6 py-3 text-sm text-gray-500 hover:text-gray-700 transition">📄 简历编辑</button>
+          <button onclick="switchTab('interview')" id="tab-interview" class="px-6 py-3 text-sm text-gray-500 hover:text-gray-700 transition">🎤 模拟面试</button>
+        </div>
+      </div>
+
+      <!-- Tab: Match Analysis -->
+      <div id="panel-match" class="fade-in">
+        <div class="bg-white rounded-xl card-shadow">
+          <!-- Header -->
+          <div class="p-6 border-b border-gray-100">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-lg font-semibold text-gray-800">岗位匹配分析报告</h2>
+                <p class="text-xs text-gray-400 mt-1">基于简历内容与目标岗位 JD 的深度交叉分析</p>
+              </div>
+              <button onclick="analyzeMatch()" class="bg-blue-500 text-white px-5 py-2.5 rounded-lg text-sm hover:bg-blue-600 transition flex items-center gap-2 shadow-sm">
+                <i class="fas fa-search"></i>开始深度分析
+              </button>
+            </div>
+          </div>
+
+          <!-- Loading -->
+          <div id="matchLoading" class="hidden text-center py-16">
+            <div class="loading-spinner mx-auto mb-3" style="width:32px;height:32px;border-width:3px;"></div>
+            <p class="text-gray-500 text-sm font-medium">AI 正在深度分析匹配度...</p>
+            <p class="text-gray-400 text-xs mt-1">正在解析简历内容、提取 JD 关键词、逐项对比分析</p>
+          </div>
+
+          <!-- Empty -->
+          <div id="matchEmpty" class="text-center py-16 text-gray-400">
+            <div class="text-5xl mb-4">📋</div>
+            <p class="text-sm font-medium">请上传简历并粘贴目标岗位 JD</p>
+            <p class="text-xs mt-1">系统将自动进行深度匹配分析，覆盖技能、经验、学历、项目等多个维度</p>
+          </div>
+
+          <!-- Result -->
+          <div id="matchResult" class="hidden">
+            <!-- Score Hero -->
+            <div class="p-6 bg-gradient-to-br from-blue-50 via-white to-purple-50 border-b border-gray-100">
+              <div class="flex items-center gap-8">
+                <div class="text-center shrink-0">
+                  <div class="relative inline-flex items-center justify-center">
+                    <svg class="w-24 h-24 -rotate-90" viewBox="0 0 100 100">
+                      <circle cx="50" cy="50" r="42" fill="none" stroke="#e5e7eb" stroke-width="8"/>
+                      <circle id="matchCircle" cx="50" cy="50" r="42" fill="none" stroke="#3b82f6" stroke-width="8"
+                        stroke-dasharray="263.89" stroke-dashoffset="263.89" stroke-linecap="round"/>
+                    </svg>
+                    <div class="absolute text-center">
+                      <div class="text-3xl font-bold text-gray-800" id="matchScore">0</div>
+                      <div class="text-[10px] text-gray-400 tracking-wider">匹配度</div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <p id="matchSummary" class="text-sm text-gray-600 leading-relaxed"></p>
+                  <div class="flex gap-4 mt-3">
+                    <span class="text-xs bg-green-100 text-green-700 px-2.5 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-green-500"></span>优势 <strong id="strengthCount">0</strong> 项</span>
+                    <span class="text-xs bg-yellow-100 text-yellow-700 px-2.5 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-yellow-500"></span>缺口 <strong id="gapCount2">0</strong> 项</span>
+                    <span class="text-xs bg-red-100 text-red-700 px-2.5 py-1 rounded-full flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>风险 <strong id="riskCount">0</strong> 项</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Detail Tabs -->
+            <div class="px-6 pt-4">
+              <div class="flex border-b border-gray-100 gap-1">
+                <button onclick="showMatchTab('overview')" id="mtab-overview" class="match-tab-active px-4 py-2.5 text-xs font-medium transition">📊 总览</button>
+                <button onclick="showMatchTab('skills')" id="mtab-skills" class="px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition font-medium">🛠 技能矩阵</button>
+                <button onclick="showMatchTab('experience')" id="mtab-experience" class="px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition font-medium">💼 经验对标</button>
+                <button onclick="showMatchTab('keywords')" id="mtab-keywords" class="px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition font-medium">🔑 关键词提取</button>
+                <button onclick="showMatchTab('rewrite')" id="mtab-rewrite" class="px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition font-medium">✏️ 改写策略</button>
+              </div>
+            </div>
+
+            <!-- Tab Contents -->
+            <div class="p-6 space-y-4">
+              <!-- Overview Tab -->
+              <div id="mpanel-overview">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-green-50 to-white">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-green-500"></span>核心优势</h4>
+                    <ul id="strengthsList" class="text-xs text-gray-600 space-y-2"></ul>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-yellow-50 to-white">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-yellow-500"></span>待补缺口</h4>
+                    <ul id="gapsList" class="text-xs text-gray-600 space-y-2"></ul>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-red-50 to-white">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-red-500"></span>潜在风险</h4>
+                    <ul id="risksList" class="text-xs text-gray-600 space-y-2"></ul>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-purple-50 to-white">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3 flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-purple-500"></span>竞争力评级</h4>
+                    <div id="competitivenessPanel" class="text-xs text-gray-600"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Skills Tab -->
+              <div id="mpanel-skills" class="hidden">
+                <div class="space-y-3">
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">JD 要求技能</h4>
+                    <div id="jdSkillsList" class="flex flex-wrap gap-2"></div>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">简历已有技能</h4>
+                    <div id="resumeSkillsList" class="flex flex-wrap gap-2"></div>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-yellow-50 to-white">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">缺失技能（建议补充）</h4>
+                    <div id="missingSkillsList" class="flex flex-wrap gap-2"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Experience Tab -->
+              <div id="mpanel-experience" class="hidden">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-2">JD 经验要求</h4>
+                    <ul id="jdExpList" class="text-xs text-gray-600 space-y-2 list-disc list-inside"></ul>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-2">简历经验对标</h4>
+                    <ul id="resumeExpList" class="text-xs text-gray-600 space-y-2 list-disc list-inside"></ul>
+                  </div>
+                </div>
+                <div class="mt-4 border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-blue-50 to-white">
+                  <h4 class="text-sm font-semibold text-gray-700 mb-2">经验优化建议</h4>
+                  <p id="expAdvice" class="text-xs text-gray-600 leading-relaxed"></p>
+                </div>
+              </div>
+
+              <!-- Keywords Tab -->
+              <div id="mpanel-keywords" class="hidden">
+                <div class="grid grid-cols-2 gap-4">
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">JD 高频关键词</h4>
+                    <div id="jdKeywordsList" class="flex flex-wrap gap-2"></div>
+                  </div>
+                  <div class="border border-gray-100 rounded-xl p-4">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-3">简历已有关键词</h4>
+                    <div id="resumeKeywordsList" class="flex flex-wrap gap-2"></div>
+                  </div>
+                </div>
+                <div class="mt-4 border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-yellow-50 to-white">
+                  <h4 class="text-sm font-semibold text-gray-700 mb-3">建议补充的关键词</h4>
+                  <div id="missingKeywordsList" class="flex flex-wrap gap-2"></div>
+                </div>
+              </div>
+
+              <!-- Rewrite Tab -->
+              <div id="mpanel-rewrite" class="hidden">
+                <div class="border border-gray-100 rounded-xl p-4">
+                  <h4 class="text-sm font-semibold text-gray-700 mb-3">逐项改写建议</h4>
+                  <div id="rewriteSuggestions" class="space-y-3"></div>
+                </div>
+                <div class="mt-4 border border-gray-100 rounded-xl p-4 bg-gradient-to-br from-blue-50 to-white">
+                  <h4 class="text-sm font-semibold text-gray-700 mb-2">💡 整体策略建议</h4>
+                  <p id="rewriteStrategy" class="text-xs text-gray-600 leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Action -->
+            <div class="px-6 pb-6">
+              <div id="optimizePanel" class="hidden space-y-3">
+                <!-- Step 1: Modification Guide -->
+                <div id="modGuidePanel" class="border border-blue-100 bg-blue-50 rounded-xl p-4">
+                  <h4 class="text-sm font-semibold text-blue-800 mb-2 flex items-center gap-1.5">📋 AI 修改建议清单</h4>
+                  <p class="text-xs text-blue-600 mb-3">请先审阅以下修改建议，确认后再生成简历</p>
+                  <div id="modGuideList" class="space-y-2 text-xs"></div>
+                  <div class="mt-3 flex gap-2">
+                    <button onclick="applyOptimize()" class="flex-1 bg-blue-500 text-white py-2 rounded-lg text-xs hover:bg-blue-600 transition">✅ 确认以上修改，生成新简历</button>
+                    <button onclick="resetOptimize()" class="bg-gray-200 text-gray-600 px-4 py-2 rounded-lg text-xs hover:bg-gray-300 transition">重新生成建议</button>
+                  </div>
+                </div>
+                <!-- Step 2: Confirm generation (shown after user approves) -->
+                <div id="confirmOptimizePanel" class="hidden">
+                  <button onclick="optimizeResume()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 rounded-xl text-sm hover:opacity-90 transition shadow-md font-medium flex items-center justify-center gap-2">
+                    <i class="fas fa-magic"></i>基于以上分析，生成优化简历
+                  </button>
+                </div>
+              </div>
+              <button id="optimizeBtn" onclick="showModGuide()" class="w-full bg-gradient-to-r from-blue-500 to-purple-600 text-white py-3 rounded-xl text-sm hover:opacity-90 transition shadow-md font-medium flex items-center justify-center gap-2">
+                <i class="fas fa-magic"></i>生成修改建议
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Resume Editor -->
+      <div id="panel-resume" class="hidden fade-in">
+        <div class="flex gap-4">
+          <!-- Template Selector -->
+          <div class="w-56 shrink-0 space-y-3">
+            <div class="bg-white rounded-xl p-4 card-shadow">
+              <h3 class="text-sm font-semibold text-gray-700 mb-3">📑 选择模板</h3>
+              <div class="text-[10px] text-gray-400 mb-3 leading-relaxed bg-blue-50 text-blue-600 px-2 py-1.5 rounded">
+                💡 外企/互联网 → 极简 · 科技<br>国企/传统 → 渐变商务 · 新中式
+              </div>
+              <div class="space-y-2 text-xs">
+                <div class="template-card selected p-3 border-2 border-blue-400 rounded-lg cursor-pointer hover:border-blue-400 transition flex items-center gap-3 shadow-sm" data-template="editorial" onclick="selectTemplate('editorial')">
+                  <div class="w-8 h-10 bg-gray-50 border border-gray-200 rounded flex items-center justify-center text-lg">📰</div>
+                  <div><div class="font-medium text-gray-700">极简杂志</div><div class="text-gray-400 text-xs mt-0.5">推荐 · 留白高级感</div></div>
+                </div>
+                <div class="template-card p-3 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition flex items-center gap-3" data-template="gradient" onclick="selectTemplate('gradient')">
+                  <div class="w-8 h-10 rounded flex items-center justify-center text-lg" style="background:linear-gradient(160deg,#1a1a2e,#0f3460);color:#fff;">G</div>
+                  <div><div class="font-medium text-gray-700">渐变商务</div><div class="text-gray-400 text-xs mt-0.5">深色侧栏 · 高端</div></div>
+                </div>
+                <div class="template-card p-3 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition flex items-center gap-3" data-template="macaron" onclick="selectTemplate('macaron')">
+                  <div class="w-8 h-10 rounded flex items-center justify-center text-lg" style="background:linear-gradient(135deg,#fef9f4,#fff5f5);">🌸</div>
+                  <div><div class="font-medium text-gray-700">马卡龙清新</div><div class="text-gray-400 text-xs mt-0.5">暖色 · 柔和</div></div>
+                </div>
+                <div class="template-card p-3 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition flex items-center gap-3" data-template="tech" onclick="selectTemplate('tech')">
+                  <div class="w-8 h-10 bg-gray-900 rounded flex items-center justify-center text-lg text-green-400">&lt;/&gt;</div>
+                  <div><div class="font-medium text-gray-700">硅谷科技</div><div class="text-gray-400 text-xs mt-0.5">暗色 · 极客</div></div>
+                </div>
+                <div class="template-card p-3 border border-gray-200 rounded-lg cursor-pointer hover:border-blue-400 transition flex items-center gap-3" data-template="chinoiserie" onclick="selectTemplate('chinoiserie')">
+                  <div class="w-8 h-10 bg-amber-50 border border-amber-200 rounded flex items-center justify-center text-lg">🏮</div>
+                  <div><div class="font-medium text-gray-700">新中式典雅</div><div class="text-gray-400 text-xs mt-0.5">东方 · 古韵</div></div>
+                </div>
+              </div>
+            </div>
+            <button onclick="showUnlockDialog()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white py-2.5 rounded-lg text-sm hover:opacity-90 transition flex items-center justify-center gap-1.5 shadow-sm">
+              <i class="fas fa-crown"></i>导出 PDF（付费）
+            </button>
+          </div>
+          <!-- Resume Preview / Editor -->
+          <div class="flex-1 bg-white rounded-xl p-6 card-shadow overflow-auto" style="max-height: 80vh;">
+            <div id="resumePreview" class="resume-preview p-5 text-sm text-gray-800">
+              <div class="text-center text-gray-400 py-20">
+                <i class="fas fa-file-lines text-4xl mb-3 block text-gray-200"></i>
+                <p>点击「优化并生成新简历」后即可预览</p>
+                <p class="text-xs mt-1">支持双击编辑内容</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Interview -->
+      <div id="panel-interview" class="hidden fade-in">
+        <div class="bg-white rounded-xl card-shadow">
+          <div class="p-6 border-b border-gray-100">
+            <div class="flex items-start justify-between gap-4">
+              <div>
+                <h2 class="text-lg font-semibold text-gray-800">🎤 模拟面试</h2>
+                <p class="text-xs text-gray-400 mt-1">3 轮真实面试 × 每轮 4 题 = 12 道简历定制题</p>
+              </div>
+              <button onclick="generateQuestions()" class="bg-purple-500 text-white px-5 py-2.5 rounded-lg text-sm hover:bg-purple-600 transition flex items-center gap-2 shadow-sm shrink-0">
+                <i class="fas fa-robot"></i>生成定制面试题
+              </button>
+            </div>
+          </div>
+
+          <!-- Interview Customization Panel -->
+          <div class="px-6 pt-4 pb-2 border-b border-gray-50 bg-gradient-to-r from-purple-50/50 to-blue-50/50">
+            <div class="grid grid-cols-4 gap-3 text-xs">
+              <div>
+                <label class="text-gray-500 block mb-1">公司类型</label>
+                <select id="intvCompany" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400">
+                  <option value="">不指定</option>
+                  <option value="大厂">大厂（BAT/字节/华为等）</option>
+                  <option value="外企">外企（微软/Google/亚马逊等）</option>
+                  <option value="创业">创业公司（0-100人）</option>
+                  <option value="国企">国企/事业单位</option>
+                  <option value="金融">金融/银行</option>
+                  <option value="咨询">咨询/四大</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-gray-500 block mb-1">岗位级别</label>
+                <select id="intvLevel" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400">
+                  <option value="">不指定</option>
+                  <option value="junior">初级（应届/1-3年）</option>
+                  <option value="mid">中级（3-5年）</option>
+                  <option value="senior">高级（5-10年）</option>
+                  <option value="lead">资深/Leader（10年+）</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-gray-500 block mb-1">面试风格</label>
+                <select id="intvStyle" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400">
+                  <option value="">不指定</option>
+                  <option value="strict">高压面试（抠细节/压力测试）</option>
+                  <option value="friendly">温和引导（给提示/带节奏）</option>
+                  <option value="behavior">行为面（全情景题）</option>
+                  <option value="technical">纯技术面（深度追问）</option>
+                </select>
+              </div>
+              <div>
+                <label class="text-gray-500 block mb-1">面试语言</label>
+                <select id="intvLang" class="w-full border border-gray-200 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-purple-400">
+                  <option value="auto">跟随 JD 语言</option>
+                  <option value="zh">中文</option>
+                  <option value="en">English</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="interviewLoading" class="hidden text-center py-16">
+            <div class="loading-spinner mx-auto mb-3" style="width:32px;height:32px;border-width:3px;"></div>
+            <p class="text-gray-500 text-sm font-medium">AI 正在生成面试题...</p>
+            <p class="text-gray-400 text-xs mt-1">模拟真实面试流程：HR 疑点挖掘 → 技术主管深挖 → 总监终面</p>
+          </div>
+          <div id="questionList" class="p-6 space-y-6"></div>
+          <div id="interviewEmpty" class="text-center py-16 text-gray-400">
+            <div class="text-5xl mb-4">🎯</div>
+            <p class="text-sm font-medium">请先上传简历并完成匹配分析</p>
+            <p class="text-xs mt-1">系统将根据你的简历和目标岗位，模拟真实面试三轮流程出题</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Unlock Dialog -->
+  <div id="unlockDialog" class="fixed inset-0 bg-black/40 flex items-center justify-center z-50 hidden no-print" onclick="if(event.target===this)closeUnlockDialog()">
+    <div class="bg-white rounded-2xl p-6 w-80 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="text-center mb-4">
+        <div class="text-4xl mb-2">🔓</div>
+        <h3 class="text-base font-semibold text-gray-800">解锁 PDF 导出</h3>
+        <p class="text-xs text-gray-400 mt-1">付费后可导出高清简历 PDF</p>
+      </div>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 mb-4">
+        <strong>💡 为什么要收费？</strong><br>
+        JobCraft 免费开源，靠导出功能维持运营。<br>
+        一杯奶茶钱，支持工具持续更新 🙏
+      </div>
+      <div class="space-y-2">
+        <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(1)">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan1radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
+            <div><span class="font-medium text-gray-700">单次去水印</span><span class="text-gray-400 ml-2">1 份简历</span></div>
+          </div>
+          <span class="font-bold text-amber-600">¥3.9</span>
+        </div>
+        <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(3)">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan3radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
+            <div><span class="font-medium text-gray-700">3 次去水印</span><span class="text-gray-400 ml-2">够用一阵子</span></div>
+          </div>
+          <span class="font-bold text-amber-600">¥6.9</span>
+        </div>
+        <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(999)">
+          <div class="flex items-center gap-2">
+            <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan999radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
+            <div><span class="font-medium text-gray-700">永久去水印</span><span class="text-green-500 ml-1">🔥 最划算</span></div>
+          </div>
+          <span class="font-bold text-amber-600">¥19.9</span>
+        </div>
+      </div>
+      <button id="unlockPayBtn" onclick="payUnlock()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white py-2.5 rounded-xl text-sm font-medium mt-4 hover:opacity-90 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+        请先选择套餐
+      </button>
+      <div class="text-center mt-2">
+        <button onclick="closeUnlockDialog()" class="text-[10px] text-gray-400 hover:text-gray-600">稍后再说</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-6 right-6 bg-gray-800 text-white px-4 py-2 rounded-lg text-sm shadow-lg hidden transition-all z-50"></div>
+
+  <script>
+    // ========== STATE ==========
+    let state = {
+      apiKey: '',
+      apiBase: 'https://api.deepseek.com',
+      apiModel: 'deepseek-v4-flash',
+      resumeText: '',
+      jdText: '',
+      recruitType: 'social',
+      photoDataUrl: '',
+      matchResult: null,
+      optimizedResume: '',
+      currentTemplate: 'editorial',
+      questions: [],
+    };
+
+    // ========== INIT ==========
+    document.addEventListener('DOMContentLoaded', () => {
+      // Restore API config
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('jobcraft_config') || 'null'); } catch(e) { saved = null; }
+      if (saved) {
+        document.getElementById('apiKey').value = saved.key || '';
+        document.getElementById('apiBase').value = saved.base || 'https://api.deepseek.com';
+        document.getElementById('apiModel').value = saved.model || 'deepseek-v4-flash';
+        document.getElementById('langSwitch').value = saved.lang || 'auto';
+        state.apiKey = saved.key || '';
+        state.apiBase = saved.base || 'https://api.deepseek.com';
+        state.apiModel = saved.model || 'deepseek-v4-flash';
+        if (saved.key) document.getElementById('apiStatus').classList.remove('hidden');
+      }
+
+      // Resume dropzone
+      const dz = document.getElementById('resumeDropzone');
+      const fileInput = document.getElementById('resumeFile');
+      dz.addEventListener('click', () => fileInput.click());
+      dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('dragover'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+      dz.addEventListener('drop', e => {
+        e.preventDefault(); dz.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+          handleResumeFile(e.dataTransfer.files[0]).catch(err => {
+            console.error('Drop error:', err);
+          });
+        }
+      });
+      fileInput.addEventListener('change', e => {
+        console.log('File selected:', e.target.files[0]?.name);
+        if (e.target.files.length) {
+          handleResumeFile(e.target.files[0]).catch(err => {
+            console.error('handleResumeFile error:', err);
+            const debugEl = document.getElementById('debugError');
+            if (debugEl) { debugEl.textContent = '上传处理出错: ' + (err.message || err); debugEl.classList.remove('hidden'); }
+          });
+        }
+      });
+
+      // Photo
+      document.getElementById('photoInput').addEventListener('change', e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = ev => { state.photoDataUrl = ev.target.result; };
+        reader.readAsDataURL(f);
+      });
+
+      // JD text
+      document.getElementById('jdText').addEventListener('input', e => {
+        state.jdText = e.target.value;
+        updateLangHint();
+      });
+
+      // Resume text area (allow direct paste as fallback)
+      document.getElementById('resumeText').addEventListener('input', e => { state.resumeText = e.target.value; });
+
+      // Lock resume preview: block copy, context menu, and keyboard shortcuts
+      const previewEl = document.getElementById('resumePreview');
+      // Prevent context menu
+      previewEl.addEventListener('contextmenu', e => { e.preventDefault(); showToast('📋 简历已锁定，请使用「导出 PDF」功能'); });
+      // Prevent copy/cut via events
+      previewEl.addEventListener('copy', e => { e.preventDefault(); showToast('📋 简历已锁定，请使用「导出 PDF」功能'); });
+      previewEl.addEventListener('cut', e => e.preventDefault());
+      previewEl.addEventListener('selectstart', e => e.preventDefault());
+      // Global keyboard block for Ctrl+C / Cmd+C when focused inside preview
+      document.addEventListener('keydown', function(e) {
+        if ((e.ctrlKey || e.metaKey) && (e.key === 'c' || e.key === 'C' || e.key === 'p' || e.key === 'P')) {
+          const activeEl = document.activeElement;
+          if (activeEl && (activeEl.id === 'resumePreview' || activeEl.closest('#resumePreview') || activeEl.closest('.resume-preview'))) {
+            e.preventDefault();
+            if (e.key === 'c' || e.key === 'C') showToast('📋 简历已锁定，请使用「导出 PDF」功能');
+          }
+        }
+      });
+      // Ensure locked class is applied after render
+      previewEl.classList.add('locked');
+
+      // Recruit type
+      document.getElementById('recruitType').addEventListener('change', e => { state.recruitType = e.target.value; });
+
+      updateLangHint();
+      checkRemaining();
+    });
+
+    // ========== API ==========
+    function detectLanguage() {
+      const manual = document.getElementById('langSwitch').value;
+      if (manual !== 'auto') return manual;
+      const jd = (document.getElementById('jdText').value || state.jdText || '').trim();
+      if (!jd) return 'zh';
+      let asciiCount = 0, cjkCount = 0, jpCount = 0, koCount = 0;
+      for (let i = 0; i < jd.length; i++) {
+        const code = jd.charCodeAt(i);
+        if ((code >= 0x20 && code <= 0x7E) || code === 0x0A || code === 0x0D) asciiCount++;
+        if (code >= 0x4E00 && code <= 0x9FFF) cjkCount++;
+        if (code >= 0x3040 && code <= 0x30FF) jpCount++;
+        if (code >= 0xAC00 && code <= 0xD7AF) koCount++;
+      }
+      if (koCount > cjkCount && koCount > 5) return 'ko';
+      if (jpCount > cjkCount && jpCount > 5) return 'ja';
+      if (cjkCount > 5) return 'zh';
+      const ratio = jd.length > 0 ? asciiCount / jd.length : 0;
+      if (ratio > 0.6) return 'en';
+      return 'zh';
+    }
+
+    function updateLangHint() {
+      const lang = detectLanguage();
+      const labels = { zh: '🇨🇳 中文', en: '🇬🇧 English', ja: '🇯🇵 日本語', ko: '🇰🇷 한국어' };
+      document.getElementById('langDetected').textContent = labels[lang] || '中文';
+    }
+
+    function applyLang() {
+      updateLangHint();
+      showToast('语言已切换为 ' + document.getElementById('langSwitch').selectedOptions[0].text);
+    }
+
+    function langInstruction() {
+      const lang = detectLanguage();
+      const map = {
+        zh: '请使用中文输出所有内容。',
+        en: 'IMPORTANT: Output ALL analysis, suggestions, and the optimized resume in English. Use English for all field values in JSON output.',
+        ja: '重要：すべての分析、提案、最適化された履歴書を日本語で出力してください。JSONのフィールド値も日本語で記述してください。',
+        ko: '중요: 모든 분석, 제안 및 최적화된 이력서를 한국어로 출력하세요. JSON 필드 값도 한국어로 작성하세요.',
+      };
+      return map[lang] || map.en;
+    }
+    function autoSetBase() {
+      const model = document.getElementById('apiModel').value;
+      const baseMap = {
+        'deepseek-chat': 'https://api.deepseek.com',
+        'deepseek-v4-flash': 'https://api.deepseek.com',
+        'deepseek-reasoner': 'https://api.deepseek.com',
+        'gpt-4o': 'https://api.openai.com',
+        'gpt-4o-mini': 'https://api.openai.com',
+        'gpt-4.1': 'https://api.openai.com',
+        'gpt-4.1-mini': 'https://api.openai.com',
+        'gpt-4.1-nano': 'https://api.openai.com',
+        'claude-sonnet-4-20250514': 'https://api.anthropic.com',
+        'claude-haiku-3-5-20241022': 'https://api.anthropic.com',
+        'gemini-2.5-flash-001': 'https://generativelanguage.googleapis.com',
+        'gemini-2.5-pro-001': 'https://generativelanguage.googleapis.com',
+        'moonshot-v1-8k': 'https://api.moonshot.cn',
+        'moonshot-v1-32k': 'https://api.moonshot.cn',
+        'qwen-plus': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        'qwen-turbo': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        'qwen-max': 'https://dashscope.aliyuncs.com/compatible-mode/v1',
+        'glm-4-plus': 'https://open.bigmodel.cn/api/paas/v4',
+        'glm-4-flash': 'https://open.bigmodel.cn/api/paas/v4',
+        'baichuan4': 'https://api.baichuan-ai.com/v1',
+      };
+      const base = baseMap[model] || '';
+      if (base) document.getElementById('apiBase').value = base;
+    }
+    function saveApiConfig() {
+      try {
+        state.apiKey = document.getElementById('apiKey').value;
+        state.apiBase = document.getElementById('apiBase').value;
+        state.apiModel = document.getElementById('apiModel').value;
+        const langPref = document.getElementById('langSwitch').value;
+        localStorage.setItem('jobcraft_config', JSON.stringify({
+          key: state.apiKey, base: state.apiBase, model: state.apiModel, lang: langPref
+        }));
+        document.getElementById('apiStatus').classList.remove('hidden');
+        showToast('API 配置已保存到本地');
+      } catch(e) {
+        const debugEl = document.getElementById('debugError');
+        if (debugEl) { debugEl.textContent = '保存失败: ' + e.message; debugEl.classList.remove('hidden'); }
+        showToast('保存失败: ' + e.message);
+      }
+    }
+
+    async function callAI(messages, temperature = 0.7) {
+      if (!state.apiKey) { showToast('请先填写 API Key'); return null; }
+      try {
+        const resp = await fetch(state.apiBase + '/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + state.apiKey },
+          body: JSON.stringify({
+            model: state.apiModel,
+            messages: messages,
+            temperature: temperature,
+            max_tokens: 4096,
+          })
+        });
+        if (!resp.ok) { const err = await resp.text(); showToast('API 请求失败: ' + err); return null; }
+        const data = await resp.json();
+        return data.choices[0].message.content;
+      } catch (e) {
+        showToast('网络错误: ' + e.message);
+        return null;
+      }
+    }
+
+    // ========== FILE HANDLING ==========
+    // Global error catcher — logs to localStorage for debugging
+    window.onerror = function(msg, url, line, col, err) {
+      console.error('GLOBAL ERROR:', msg, 'at', line, col, err);
+      const debugEl = document.getElementById('debugError');
+      if (debugEl) {
+        debugEl.textContent = msg + ' (line ' + line + ')';
+        debugEl.classList.remove('hidden');
+      }
+      // Save last error for troubleshooting
+      try {
+        const errors = JSON.parse(localStorage.getItem('jobcraft_errors') || '[]');
+        errors.push({ time: new Date().toISOString(), msg: msg, line: line, col: col });
+        if (errors.length > 20) errors.shift();
+        localStorage.setItem('jobcraft_errors', JSON.stringify(errors));
+      } catch(e) {}
+    };
+
+    async function handleResumeFile(file) {
+      const name = file.name;
+      const ext = name.split('.').pop().toLowerCase();
+
+      document.getElementById('resumeDropzone').classList.add('hidden');
+      const statusEl = document.getElementById('resumeStatus');
+      const errorEl = document.getElementById('resumeError');
+      const errorMsgEl = document.getElementById('resumeErrorMsg');
+      const fileNameEl = document.getElementById('resumeFileName');
+      const ta = document.getElementById('resumeText');
+      statusEl.classList.add('hidden');
+      errorEl.classList.add('hidden');
+      ta.classList.remove('hidden');
+
+      try {
+        let text = '';
+        if (ext === 'txt' || ext === 'md' || file.type === 'text/plain') {
+          text = await file.text();
+        } else if (ext === 'pdf') {
+          showToast('📄 正在解析 PDF...');
+          text = await extractPdfText(file);
+        } else if (ext === 'docx') {
+          showToast('📄 正在解析 Word...');
+          text = await extractDocxText(file);
+        } else if (ext === 'doc') {
+          throw new Error('旧版 .doc 不支持，请另存为 .docx 或 .txt');
+        } else {
+          throw new Error('不支持的文件格式');
+        }
+
+        if (!text || text.trim().length < 20) {
+          throw new Error('未能提取到有效文本，请确认文件内容');
+        }
+
+        ta.value = text.trim();
+        state.resumeText = text.trim();
+        fileNameEl.textContent = name + '（已自动解析）';
+        statusEl.classList.remove('hidden');
+        showToast('✅ ' + name + ' 解析成功！已自动填入文本框');
+      } catch (e) {
+        errorMsgEl.textContent = e.message;
+        errorEl.classList.remove('hidden');
+        ta.value = '';
+        state.resumeText = '';
+        showToast('❌ 解析失败：' + e.message);
+      }
+    }
+
+    // Extract text from PDF using pdf.js
+    async function extractPdfText(file) {
+      if (!window.pdfjsLib) {
+        // Load pdf.js dynamically
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+          script.onload = () => {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            resolve();
+          };
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      const arrayBuffer = await file.arrayBuffer();
+      const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      let text = '';
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        text += content.items.map(item => item.str).join(' ') + '\n';
+      }
+      return text.trim();
+    }
+
+    // Extract text from .docx (which is a zip file with XML)
+    async function extractDocxText(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      // Use a lightweight approach: try mammoth.js
+      if (!window.mammoth) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      try {
+        const result = await window.mammoth.extractRawText({ arrayBuffer });
+        return (result.value || '').trim();
+      } catch (e) {
+        // Fallback: try JSZip + manual XML extraction
+        throw new Error('Word 解析失败: ' + (e.message || '未知错误'));
+      }
+    }
+
+    // ========== TABS ==========
+    function switchTab(tab) {
+      ['match','resume','interview'].forEach(t => {
+        document.getElementById('tab-' + t).className = 'px-6 py-3 text-sm text-gray-500 hover:text-gray-700 transition';
+        document.getElementById('panel-' + t).classList.add('hidden');
+      });
+      document.getElementById('tab-' + tab).className = 'tab-active px-6 py-3 text-sm transition';
+      document.getElementById('panel-' + tab).classList.remove('hidden');
+      document.getElementById('panel-' + tab).classList.add('fade-in');
+    }
+
+    // ========== MATCH ANALYSIS ==========
+    function showMatchTab(tab) {
+      ['overview','skills','experience','keywords','rewrite'].forEach(t => {
+        document.getElementById('mtab-'+t).className = 'px-4 py-2.5 text-xs text-gray-400 hover:text-gray-600 transition font-medium';
+        document.getElementById('mpanel-'+t).classList.add('hidden');
+      });
+      document.getElementById('mtab-'+tab).className = 'match-tab-active px-4 py-2.5 text-xs font-medium transition';
+      document.getElementById('mpanel-'+tab).classList.remove('hidden');
+      // Lazy-load rewrite suggestions when tab is clicked
+      if (tab === 'rewrite' && state.matchResult && !state._rewriteLoaded) {
+        generateRewriteSuggestions();
+      }
+    }
+
+    async function generateRewriteSuggestions() {
+      const resumeContent = state.resumeText || document.getElementById('resumeText').value;
+      if (!resumeContent || !state.matchResult) return;
+
+      const container = document.getElementById('rewriteSuggestions');
+      container.innerHTML = '<div class="text-center py-4"><div class="loading-spinner mx-auto mb-2"></div><p class="text-gray-400 text-xs">AI 正在生成逐项改写建议...</p></div>';
+
+      const prompt = `你是一位资深HR和简历优化专家。基于以下匹配分析结果，给出简历的逐项改写建议。
+
+原始简历：
+${resumeContent}
+
+目标岗位JD：
+${state.jdText}
+
+匹配分析结果：
+${JSON.stringify(state.matchResult, null, 2)}
+
+请输出JSON格式（不要markdown代码块标记），输出5-8条具体的逐项改写建议：
+{
+  "rewriteSuggestions": [
+    {"section": "工作经历/教育背景/技能等", "original": "原描述要点", "suggestion": "改写建议", "reason": "为什么这样改"},
+    ...
+  ]
+}`;
+
+      const result = await callAI([
+        { role: 'system', content: '你是一个简历改写专家，请严格按照JSON格式输出改写建议。' + langInstruction() },
+        { role: 'user', content: prompt }
+      ], 0.4);
+
+      if (!result) { container.innerHTML = '<p class="text-gray-400 text-xs text-center">生成失败，请重试</p>'; return; }
+
+      try {
+        const data = parseJSONStrict(result);
+        renderRewriteSuggestions(data.rewriteSuggestions || []);
+        state._rewriteLoaded = true;
+      } catch (e) {
+        container.innerHTML = '<p class="text-red-400 text-xs text-center">解析失败，请重试</p>';
+      }
+    }
+
+    async function analyzeMatch() {
+      if (!state.resumeText && !document.getElementById('resumeText').value) {
+        showToast('请先上传简历'); return;
+      }
+      const resumeContent = (state.resumeText || document.getElementById('resumeText').value).trim();
+      if (resumeContent.length < 30) {
+        showToast('简历内容过短（至少30字），请粘贴完整简历'); return;
+      }
+      if (!state.jdText.trim()) { showToast('请粘贴目标岗位 JD'); return; }
+
+      document.getElementById('matchLoading').classList.remove('hidden');
+      document.getElementById('matchEmpty').classList.add('hidden');
+      document.getElementById('matchResult').classList.add('hidden');
+
+      const prompt = `你是一位资深HR总监 + 简历匹配分析专家。请对以下简历和目标岗位进行**深度、全面、专业的匹配分析**，输出严格JSON格式（不要markdown代码块标记）：
+
+== 简历内容 ==
+${resumeContent}
+
+== 目标岗位JD ==
+${state.jdText}
+
+== 招聘类型 ==
+${state.recruitType === 'intern' ? '实习' : state.recruitType === 'campus' ? '校招' : '社招'}
+
+请从以下维度进行深度分析，输出JSON：
+
+{
+  "matchScore": 0-100的整数（综合评分，要客观合理）,
+  "summary": "一段150字以内的综合分析总结，语言精炼专业",
+  "strengths": [
+    {"item": "优势项描述", "detail": "详细说明为什么这是优势，与JD如何匹配"}
+  ],
+  "gaps": [
+    {"item": "缺口项描述", "detail": "详细说明差距在哪里，如何弥补"}
+  ],
+  "risks": [
+    {"item": "风险项描述", "detail": "可能被HR淘汰的原因及应对建议"}
+  ],
+  "competitiveness": {
+    "level": "高/中高/中等/中低/低",
+    "reason": "竞争力评级的理由",
+    "comparison": "与同类候选人相比的优劣势"
+  },
+  "skillsMatrix": {
+    "jdSkills": ["JD要求的技能标签1", "技能2"],
+    "resumeSkills": ["简历中已有的技能标签1"],
+    "missingSkills": ["简历缺失但JD要求的技能", ...]
+  },
+  "experienceComparison": {
+    "jdRequirements": ["JD的经验要求1", "要求2"],
+    "resumeMatch": ["简历中对应的经验点1"],
+    "optimizationAdvice": "经验描述方面的优化建议（一段文字）"
+  },
+  "keywords": {
+    "jdKeywords": ["JD中的高频/关键术语1", "术语2"],
+    "resumeKeywords": ["简历中已有的关键词1"],
+    "missingKeywords": ["建议补充的关键词1"]
+  },
+  "rewriteStrategy": "整体的简历改写策略建议（一段话）"
+}`;
+
+      const result = await callAI([
+        { role: 'system', content: '你是一个顶级的简历匹配分析专家，请严格按照JSON格式输出，分析要专业、具体、有深度。' + langInstruction() },
+        { role: 'user', content: prompt }
+      ], 0.3);
+
+      document.getElementById('matchLoading').classList.add('hidden');
+
+      if (!result) { document.getElementById('matchEmpty').classList.remove('hidden'); return; }
+
+      try {
+        const data = parseJSONStrict(result);
+        state.matchResult = data;
+
+        // Score with animation
+        const score = data.matchScore || 0;
+        animateScore(score);
+
+        // Summary
+        document.getElementById('matchSummary').textContent = data.summary || '';
+
+        // Counts
+        document.getElementById('strengthCount').textContent = (data.strengths || []).length;
+        document.getElementById('gapCount2').textContent = (data.gaps || []).length;
+        document.getElementById('riskCount').textContent = (data.risks || []).length;
+
+        // Overview tabs
+        renderDetailList('strengthsList', data.strengths, 'green');
+        renderDetailList('gapsList', data.gaps, 'yellow');
+        renderDetailList('risksList', data.risks, 'red');
+
+        // Competitiveness
+        const comp = data.competitiveness || {};
+        const isEn = detectLanguage() === 'en';
+        const levelMap = isEn
+          ? { 'High': 'text-green-600', 'Medium-High': 'text-blue-600', 'Medium': 'text-yellow-600', 'Medium-Low': 'text-orange-600', 'Low': 'text-red-600' }
+          : { '高': 'text-green-600', '中高': 'text-blue-600', '中等': 'text-yellow-600', '中低': 'text-orange-600', '低': 'text-red-600' };
+        document.getElementById('competitivenessPanel').innerHTML = `
+          <div class="mb-2"><span class="text-lg font-bold ${levelMap[comp.level] || 'text-gray-600'}">${comp.level || (isEn ? 'Pending' : '待评估')}</span></div>
+          <p class="mb-1"><strong>${isEn ? 'Reason' : '理由'}：</strong>${comp.reason || ''}</p>
+          <p><strong>${isEn ? 'Comparison' : '对比分析'}：</strong>${comp.comparison || ''}</p>
+        `;
+
+        // Skills Matrix
+        renderTags('jdSkillsList', (data.skillsMatrix || {}).jdSkills || [], 'bg-blue-50 text-blue-600');
+        renderTags('resumeSkillsList', (data.skillsMatrix || {}).resumeSkills || [], 'bg-green-50 text-green-600');
+        renderTags('missingSkillsList', (data.skillsMatrix || {}).missingSkills || [], 'bg-yellow-50 text-yellow-700');
+
+        // Experience
+        renderSimpleList('jdExpList', (data.experienceComparison || {}).jdRequirements || []);
+        renderSimpleList('resumeExpList', (data.experienceComparison || {}).resumeMatch || []);
+        document.getElementById('expAdvice').textContent = (data.experienceComparison || {}).optimizationAdvice || '';
+
+        // Keywords
+        renderTags('jdKeywordsList', (data.keywords || {}).jdKeywords || [], 'bg-purple-50 text-purple-600');
+        renderTags('resumeKeywordsList', (data.keywords || {}).resumeKeywords || [], 'bg-green-50 text-green-600');
+        renderTags('missingKeywordsList', (data.keywords || {}).missingKeywords || [], 'bg-yellow-50 text-yellow-700');
+
+        // Rewrite (lazy-loaded on tab click)
+        document.getElementById('rewriteStrategy').textContent = data.rewriteStrategy || '';
+        state._rewriteLoaded = false;
+
+        document.getElementById('matchResult').classList.remove('hidden');
+        showToast('✅ 深度匹配分析完成，匹配度 ' + score + '%');
+      } catch (e) {
+        showToast('解析结果失败，请重试: ' + e.message);
+        document.getElementById('matchEmpty').classList.remove('hidden');
+      }
+    }
+
+    function animateScore(target) {
+      const el = document.getElementById('matchScore');
+      const circle = document.getElementById('matchCircle');
+      let current = 0;
+      const step = Math.max(1, Math.floor(target / 30));
+      const timer = setInterval(() => {
+        current += step;
+        if (current >= target) { current = target; clearInterval(timer); }
+        el.textContent = current;
+        const offset = 263.89 * (1 - current / 100);
+        circle.setAttribute('stroke-dashoffset', offset);
+        // Color
+        if (current >= 70) circle.setAttribute('stroke', '#22c55e');
+        else if (current >= 40) circle.setAttribute('stroke', '#eab308');
+        else circle.setAttribute('stroke', '#ef4444');
+      }, 20);
+    }
+
+    function renderDetailList(id, items, color) {
+      const ul = document.getElementById(id);
+      ul.innerHTML = '';
+      if (!items || !items.length) { ul.innerHTML = '<li class="text-gray-300">暂无数据</li>'; return; }
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.className = 'flex gap-2';
+        const text = typeof item === 'string' ? item : (item.item || '') + (item.detail ? '：' + item.detail : '');
+        li.innerHTML = `<span class="shrink-0 mt-1"><span class="w-1.5 h-1.5 rounded-full inline-block" style="background:${color === 'green' ? '#22c55e' : color === 'yellow' ? '#eab308' : '#ef4444'}"></span></span><span>${text}</span>`;
+        ul.appendChild(li);
+      });
+    }
+
+    function renderTags(id, items, cls) {
+      const container = document.getElementById(id);
+      container.innerHTML = '';
+      if (!items || !items.length) { container.innerHTML = '<span class="text-gray-300 text-xs">暂无</span>'; return; }
+      items.forEach(item => {
+        const span = document.createElement('span');
+        span.className = `inline-block px-2.5 py-1 rounded-lg text-xs ${cls}`;
+        span.textContent = item;
+        container.appendChild(span);
+      });
+    }
+
+    function renderSimpleList(id, items) {
+      const ul = document.getElementById(id);
+      ul.innerHTML = '';
+      if (!items || !items.length) { ul.innerHTML = '<li class="text-gray-300">暂无数据</li>'; return; }
+      items.forEach(item => {
+        const li = document.createElement('li');
+        li.textContent = typeof item === 'string' ? item : item.item || '';
+        ul.appendChild(li);
+      });
+    }
+
+    function renderRewriteSuggestions(items) {
+      const container = document.getElementById('rewriteSuggestions');
+      container.innerHTML = '';
+      if (!items || !items.length) { container.innerHTML = '<p class="text-gray-300 text-xs">暂无建议</p>'; return; }
+      items.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'border border-gray-100 rounded-lg p-3';
+        div.innerHTML = `
+          <div class="flex items-center gap-2 mb-1">
+            <span class="bg-blue-100 text-blue-600 rounded-full w-5 h-5 flex items-center justify-center text-[10px] font-bold">${idx+1}</span>
+            <span class="font-medium text-xs text-gray-700">${item.section || '通用'}</span>
+          </div>
+          <div class="text-xs text-gray-500 mb-1"><span class="text-red-400 line-through">${item.original || ''}</span></div>
+          <div class="text-xs text-green-600 font-medium mb-1">→ ${item.suggestion || ''}</div>
+          <div class="text-xs text-gray-400">💡 ${item.reason || ''}</div>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // ========== OPTIMIZE RESUME (Two-Step: Guide + Apply) ==========
+    function showModGuide() {
+      if (!state.matchResult) { showToast('请先完成匹配分析'); return; }
+      const resumeContent = state.resumeText || document.getElementById('resumeText').value;
+      if (!resumeContent) { showToast('请先上传简历'); return; }
+
+      document.getElementById('optimizeBtn').classList.add('hidden');
+      document.getElementById('optimizePanel').classList.remove('hidden');
+      document.getElementById('modGuidePanel').classList.remove('hidden');
+      document.getElementById('confirmOptimizePanel').classList.add('hidden');
+      document.getElementById('modGuideList').innerHTML = '<div class="text-center py-3"><div class="loading-spinner mx-auto mb-1" style="width:16px;height:16px;"></div><p class="text-gray-400 text-[10px]">AI 正在生成修改建议...</p></div>';
+
+      generateModGuide(resumeContent);
+    }
+
+    async function generateModGuide(resumeContent) {
+      const prompt = `你是一位资深HR和简历优化专家。请根据匹配分析结果，给出简历的**修改建议清单**，不要直接改写简历。
+
+原始简历：
+${resumeContent}
+
+目标岗位JD：
+${state.jdText}
+
+匹配分析结果：
+${JSON.stringify(state.matchResult, null, 2)}
+
+**规则**：
+1. 不要直接输出优化后的简历
+2. 只输出修改建议，让用户自己决定改不改
+3. 每条建议要标注：具体位置 + 当前问题 + 建议修改方式 + 修改理由
+4. 分类标注：🟢 建议新增 / 🔵 建议修改 / 🔴 建议删除
+
+请输出JSON格式（不要markdown代码块标记）：
+{
+  "modifications": [
+    {
+      "type": "add/modify/delete",
+      "section": "工作经历/技能/教育/项目/个人信息",
+      "location": "具体位置描述",
+      "currentIssue": "当前内容的问题",
+      "suggestion": "建议的修改方式",
+      "reason": "为什么这样改（引用JD要求）",
+      "priority": "高/中/低"
+    }
+  ],
+  "summary": "总体修改策略说明（一段话，给用户的建议优先级和注意事项）",
+  "disclaimer": "以上建议仅供参考，请根据自身真实经历判断是否采纳。保持简历真实性是最重要的。"
+}`;
+
+      const result = await callAI([
+        { role: 'system', content: '你是一位资深简历优化顾问。你的任务是指出问题、给出建议，让用户自己决定如何修改。不要直接输出修改后的简历。' + langInstruction() },
+        { role: 'user', content: prompt }
+      ], 0.4);
+
+      if (!result) {
+        document.getElementById('modGuideList').innerHTML = '<p class="text-red-500 text-xs">生成失败，请重试</p>';
+        return;
+      }
+
+      try {
+        const data = parseJSONStrict(result);
+        if (!data.modifications || !data.modifications.length) {
+          throw new Error('AI 返回的修改建议为空');
+        }
+        state.modGuide = data;
+        renderModGuide(data);
+      } catch (e) {
+        document.getElementById('modGuideList').innerHTML = '<p class="text-red-500 text-xs">解析失败：' + e.message + '，请重试</p>';
+      }
+    }
+
+    function parseJSONStrict(str) {
+      // Remove markdown code block markers
+      let cleaned = str.replace(/```json\s*/gi, '').replace(/```\s*$/g, '').trim();
+      // Try direct parse first
+      try { return JSON.parse(cleaned); } catch(e) {}
+      // Try extracting {...} with balanced braces
+      let depth = 0, start = -1;
+      for (let i = 0; i < cleaned.length; i++) {
+        if (cleaned[i] === '{') { if (depth === 0) start = i; depth++; }
+        else if (cleaned[i] === '}') { depth--; if (depth === 0 && start >= 0) {
+          try { return JSON.parse(cleaned.substring(start, i + 1)); } catch(e2) {}
+          start = -1;
+        }}
+      }
+      throw new Error('无法从 AI 回复中提取有效 JSON');
+    }
+
+    function renderModGuide(data) {
+      const list = document.getElementById('modGuideList');
+      const items = data.modifications || [];
+      if (!items.length) {
+        list.innerHTML = '<p class="text-gray-400 text-xs">暂无修改建议</p>';
+        return;
+      }
+
+      const typeMap = {
+        'add': { label: '建议新增', cls: 'bg-green-50 border-green-200 text-green-700', icon: '🟢' },
+        'modify': { label: '建议修改', cls: 'bg-blue-50 border-blue-200 text-blue-700', icon: '🔵' },
+        'delete': { label: '建议删除', cls: 'bg-red-50 border-red-200 text-red-600', icon: '🔴' },
+      };
+      const priorityColors = { '高': 'text-red-500', '中': 'text-yellow-600', '低': 'text-gray-400' };
+
+      let html = '';
+      items.forEach((item, idx) => {
+        const t = typeMap[item.type] || typeMap.modify;
+        html += `
+          <div class="border rounded-lg p-3 ${t.cls}">
+            <div class="flex items-center gap-1.5 mb-1">
+              <span>${t.icon}</span>
+              <span class="font-medium text-xs">${t.label}</span>
+              <span class="text-[10px] ${priorityColors[item.priority] || 'text-gray-400'}">${item.priority || '中'}优先级</span>
+              <span class="text-[10px] text-gray-400 ml-auto">${item.section || ''}</span>
+            </div>
+            <div class="text-[10px] text-gray-500 mb-1">📌 ${item.location || ''}</div>
+            <div class="text-[10px] leading-relaxed">
+              <span class="text-red-500 line-through">${item.currentIssue || ''}</span>
+            </div>
+            <div class="text-[10px] leading-relaxed mt-0.5">
+              <span class="text-green-600 font-medium">→ ${item.suggestion || ''}</span>
+            </div>
+            <div class="text-[10px] text-gray-400 mt-1">💡 ${item.reason || ''}</div>
+          </div>`;
+      });
+
+      // Summary + disclaimer
+      html += `
+        <div class="bg-gray-50 rounded-lg p-3 text-xs mt-2">
+          <p class="text-gray-600 leading-relaxed">📋 ${data.summary || ''}</p>
+          <p class="text-gray-400 text-[10px] mt-1 italic">${data.disclaimer || '⚠ 以上建议仅供参考，请根据自身真实经历判断是否采纳。'}</p>
+        </div>`;
+
+      list.innerHTML = html;
+    }
+
+    function resetOptimize() {
+      document.getElementById('optimizeBtn').classList.remove('hidden');
+      document.getElementById('optimizePanel').classList.add('hidden');
+    }
+
+    function applyOptimize() {
+      document.getElementById('modGuidePanel').classList.add('hidden');
+      document.getElementById('confirmOptimizePanel').classList.remove('hidden');
+    }
+
+    async function optimizeResume() {
+      if (!state.matchResult) { showToast('请先完成匹配分析'); return; }
+      const resumeContent = state.resumeText || document.getElementById('resumeText').value;
+
+      showToast('🔄 AI 正在基于修改建议生成优化简历...');
+
+      const prompt = `你是一位资深HR和简历优化专家。请根据以下修改建议，生成优化后的简历。
+
+原始简历：
+${resumeContent}
+
+目标岗位JD：
+${state.jdText}
+
+匹配分析结果：
+${JSON.stringify(state.matchResult, null, 2)}
+
+修改建议清单：
+${JSON.stringify(state.modGuide || {}, null, 2)}
+
+要求：
+1. 严格按照修改建议清单中的每一条来修改
+2. 优化工作经历描述，突出与JD相关的关键词和成果
+3. 保持真实，不虚构经历
+4. 使用STAR法则优化经历描述
+5. 输出纯文本格式的简历（不要markdown格式），包含以下结构：
+   - 个人信息（姓名、电话、邮箱）
+   - 教育背景
+   - 工作经历
+   - 项目经验
+   - 技能清单
+   - 自我评价`;
+
+      const result = await callAI([
+        { role: 'system', content: '你是一位资深简历优化专家，请按照修改建议清单输出优化后的纯文本简历。' + langInstruction() },
+        { role: 'user', content: prompt }
+      ], 0.5);
+
+      if (!result) return;
+      state.optimizedResume = result;
+      renderResume(result);
+      switchTab('resume');
+      showToast('✅ 简历优化完成，可切换模板或导出PDF');
+    }
+
+    // ========== RESUME RENDERING ==========
+    function selectTemplate(tmpl) {
+      state.currentTemplate = tmpl;
+      document.querySelectorAll('.template-card').forEach(el => el.classList.remove('selected'));
+      document.querySelector(`.template-card[data-template="${tmpl}"]`).classList.add('selected');
+      if (state.optimizedResume) renderResume(state.optimizedResume);
+    }
+
+    function parseResumeSections(content) {
+      const lines = content.split('\n').map(l => l.trim()).filter(Boolean);
+      const sections = { personal: [], education: [], experience: [], projects: [], skills: [], summary: [] };
+
+      // Section markers with priority (more specific first)
+      const sectionRules = [
+        { keys: ['工作经历', '工作经验', '工作经历', '职业经历', 'Experience', 'Work Experience'], section: 'experience' },
+        { keys: ['项目经验', '项目经历', 'Project', 'Projects'], section: 'projects' },
+        { keys: ['教育背景', '教育经历', '教育', '学历', 'Education', 'Academic'], section: 'education' },
+        { keys: ['专业技能', '技术栈', '技能清单', '掌握技能', 'Skills', 'Technical Skills'], section: 'skills' },
+        { keys: ['自我评价', '个人简介', '个人评价', '关于我', 'About', 'Summary'], section: 'summary' },
+        { keys: ['个人信息', '联系方式', '联系', 'Personal Info', 'Contact'], section: 'personal' },
+      ];
+
+      // Identify section starts: line is a section title if it's short, contains a section key, and has no other content
+      const sectionStarts = [];
+      lines.forEach((line, idx) => {
+        // A section title must be:
+        // 1. Short (≤ 20 chars)
+        // 2. Exactly matches a key or is a standalone key (not part of a longer phrase)
+        // 3. Does NOT contain numbers, email, phone, URLs, colons (means it's content, not title)
+        if (line.length <= 20 && !line.match(/[0-9@.。，,：:（）()\[\]【】]/)) {
+          for (const rule of sectionRules) {
+            for (const key of rule.keys) {
+              // Must match exactly (line === key) or be a standalone key (not wrapped in content)
+              if (line === key || line.replace(/[：:（）()\s]/g, '') === key.replace(/[：:（）()\s]/g, '')) {
+                sectionStarts.push({ idx, section: rule.section, title: line });
+                break;
+              }
+            }
+          }
+        }
+      });
+
+      if (sectionStarts.length === 0) {
+        // Fallback: put everything into personal
+        sections.personal = lines;
+        return sections;
+      }
+
+      // Slice content between section starts
+      for (let i = 0; i < sectionStarts.length; i++) {
+        const start = sectionStarts[i].idx + 1; // skip the title itself
+        const end = i + 1 < sectionStarts.length ? sectionStarts[i + 1].idx : lines.length;
+        const content = lines.slice(start, end);
+        sections[sectionStarts[i].section] = content;
+      }
+
+      // Pre-section content (before first section) goes to personal
+      if (sectionStarts[0].idx > 0) {
+        sections.personal = lines.slice(0, sectionStarts[0].idx);
+      }
+
+      return sections;
+    }
+
+    function renderResume(content) {
+      const container = document.getElementById('resumePreview');
+      const sec = parseResumeSections(content);
+      const allLines = content.split('\n').filter(l => l.trim());
+      const tmpl = state.currentTemplate;
+
+      // Extract name & contact (from raw content, not sections — sections may misclassify)
+      let name = '求职者';
+      const sectionTitles = ['工作经历', '工作经验', '教育背景', '教育经历', '项目经验', '项目经历', '专业技能', '技能清单', '自我评价', '个人简介', '个人信息', '联系方式'];
+      // Find name: iterate all lines until we hit a section title or content that looks like a section
+      // Strategy: look at each line; if it's 2-4 pure Chinese chars or an English name, it's the name.
+      let nameFound = false;
+      // Blocklist: lines that look like section keywords but aren't names
+      const nameBlockList = ['个人信息', '联系方式', '联系', '简历', '个人简介', '自我评价', '关于我', '教育背景', '教育经历', '工作经历', '工作经验', '项目经验', '项目经历', '专业技能', '技能清单'];
+      for (let i = 0; i < Math.min(allLines.length, 20); i++) {
+        const line = allLines[i];
+        // Skip section title lines
+        if (sectionTitles.some(t => line === t || line.startsWith(t))) break;
+        // Skip blocklisted section-like lines
+        if (nameBlockList.some(t => line === t || line.startsWith(t))) continue;
+        // Skip contact lines (contain numbers, @, 电话, 邮箱, etc.)
+        if (line.match(/[0-9@]|电话|邮箱|手机|微信|地址/)) continue;
+        const stripped = line.replace(/[：:\s|｜·•・]/g, '').replace(/[（(][^）)]*[）)]/g, '').trim();
+        // Chinese name: 2-4 Chinese chars
+        if (/^[\u4e00-\u9fff]{2,4}$/.test(stripped)) { name = stripped; nameFound = true; break; }
+        // English name: First Last or First M. Last
+        if (/^[A-Z][a-z]+(\s+[A-Z][a-z]+)+$/.test(stripped)) { name = stripped; nameFound = true; break; }
+      }
+      // Fallback: first line if it looks reasonable
+      if (!nameFound && allLines.length > 0) {
+        const first = allLines[0].trim();
+        const nameBlockList = ['个人信息', '联系方式', '联系', '简历', '个人简介', '自我评价', '关于我', '教育', '工作', '项目', '技能'];
+        const isBlockListed = nameBlockList.some(t => first === t || first.includes(t));
+        if (!isBlockListed && first.length <= 8 && !first.match(/[0-9@]|电话|邮箱|手机|微信|地址/)) {
+          name = first.replace(/[：:]/g, '').trim();
+        }
+      }
+
+      const contactStr = '电话: 138-0000-0000 · 邮箱: name@email.com · 地址: 北京';
+      const recruitLabel = state.recruitType === 'intern' ? '实习' : state.recruitType === 'campus' ? '校招' : '社招';
+
+      function renderSection(title, items, templateType) {
+        if (!items.length) return '';
+        let html = '';
+        if (templateType === 'editorial') {
+          html += `<div class="section-title">${title}</div>`;
+          items.forEach(item => {
+            if (item.includes('：') || item.includes('|') || item.match(/^[A-Za-z]/)) {
+              const parts = item.split(/[：|]/);
+              html += `<div class="entry"><div class="entry-header">${parts[0]}</div>`;
+              if (parts[1]) html += `<div class="entry-sub">${parts.slice(1).join('：')}</div>`;
+              html += `</div>`;
+            } else {
+              html += `<p class="entry-body">${item}</p>`;
+            }
+          });
+        } else if (templateType === 'gradient') {
+          html += `<div class="section-title">${title}</div>`;
+          items.forEach(item => {
+            if (item.includes('：') || item.includes('|')) {
+              const parts = item.split(/[：|]/);
+              html += `<div class="entry"><div class="entry-header">${parts[0]}</div><div class="entry-sub">${parts.slice(1).join('：')}</div></div>`;
+            } else {
+              html += `<p class="entry-body">${item}</p>`;
+            }
+          });
+        } else if (templateType === 'macaron') {
+          html += `<div class="section-title">${title}</div>`;
+          items.forEach(item => {
+            if (item.includes('：') || item.includes('|')) {
+              const parts = item.split(/[：|]/);
+              html += `<div class="entry"><div class="entry-header">${parts[0]}</div><div class="entry-sub">${parts.slice(1).join('：')}</div></div>`;
+            } else {
+              html += `<div class="entry"><p class="entry-body">${item}</p></div>`;
+            }
+          });
+        } else if (templateType === 'tech') {
+          html += `<div class="section-title">## ${title}</div>`;
+          items.forEach(item => {
+            if (item.includes('：') || item.includes('|')) {
+              const parts = item.split(/[：|]/);
+              html += `<div class="entry"><div class="entry-header">${parts[0]}</div><div class="entry-sub">${parts.slice(1).join('：')}</div></div>`;
+            } else {
+              html += `<p class="entry-body">${item}</p>`;
+            }
+          });
+        } else if (templateType === 'chinoiserie') {
+          html += `<div class="section-title">${title}</div>`;
+          items.forEach(item => {
+            if (item.includes('：') || item.includes('|')) {
+              const parts = item.split(/[：|]/);
+              html += `<div class="entry"><div class="entry-header">${parts[0]}</div><div class="entry-sub">${parts.slice(1).join('：')}</div></div>`;
+            } else {
+              html += `<p class="entry-body">${item}</p>`;
+            }
+          });
+        }
+        return html;
+      }
+
+      function renderSkillTags(items, templateType) {
+        if (!items.length) return '';
+        let html = '';
+        const tags = items.join(' ').split(/[,，、\s]+/).filter(Boolean);
+        if (templateType === 'editorial') {
+          tags.forEach(t => { html += `<span class="skill-tag">${t}</span>`; });
+        } else if (templateType === 'macaron') {
+          tags.forEach(t => { html += `<span class="skill-tag">${t}</span>`; });
+        } else if (templateType === 'tech') {
+          tags.forEach(t => { html += `<span class="skill-tag">${t}</span>`; });
+        } else if (templateType === 'chinoiserie') {
+          tags.forEach(t => { html += `<span class="skill-tag">${t}</span>`; });
+        } else {
+          tags.forEach(t => { html += `<span class="skill-tag">${t}</span>`; });
+        }
+        return html;
+      }
+
+      // Photo helper — only renders if user uploaded a photo
+      const photoHTML = state.photoDataUrl
+        ? `<div style="text-align:center;margin-bottom:12px;"><div style="display:inline-block;width:80px;height:80px;border-radius:50%;overflow:hidden;border:2px solid #e5e7eb;background:#f3f4f6;"><img src="${state.photoDataUrl}" style="width:100%;height:100%;object-fit:contain;display:block;"></div></div>`
+        : '';
+
+      let html = '';
+
+      if (tmpl === 'editorial') {
+        html = `<div class="tmpl-editorial">
+          ${photoHTML}
+          <div class="name">${name}</div>
+          <div class="subtitle">${recruitLabel} · 目标岗位</div>
+          <div class="contact-row"><i class="fas fa-phone"></i> 138-0000-0000 <span class="divider-dot">|</span> <i class="fas fa-envelope"></i> name@email.com <span class="divider-dot">|</span> <i class="fas fa-map-pin"></i> 北京</div>
+          ${sec.summary.length ? `<div class="section-title">关于我</div><p class="entry-body">${sec.summary[0]}</p>` : ''}
+          ${sec.experience.length ? renderSection('工作经历', sec.experience, 'editorial') : ''}
+          ${sec.education.length ? renderSection('教育背景', sec.education, 'editorial') : ''}
+          ${sec.projects.length ? renderSection('项目经验', sec.projects, 'editorial') : ''}
+          ${sec.skills.length ? `<div class="section-title">专业技能</div><div>${renderSkillTags(sec.skills, 'editorial')}</div>` : ''}
+        </div>`;
+
+      } else if (tmpl === 'gradient') {
+        const skillItems = sec.skills.join(' ').split(/[,，、\s]+/).filter(Boolean);
+        const photoGradient = state.photoDataUrl
+          ? `<div style="text-align:center;margin-bottom:12px;"><div style="display:inline-block;width:72px;height:72px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,0.3);background:rgba(255,255,255,0.1);"><img src="${state.photoDataUrl}" style="width:100%;height:100%;object-fit:contain;display:block;"></div></div>`
+          : '';
+        html = `<div class="tmpl-gradient">
+          <div class="sidebar">
+            ${photoGradient}
+            <div><div class="name">${name}</div><div class="title">${recruitLabel} · 目标岗位</div></div>
+            <div>
+              <div class="section-title">联系方式</div>
+              <div class="contact-item"><i class="fas fa-phone" style="width:14px;"></i>138-0000-0000</div>
+              <div class="contact-item"><i class="fas fa-envelope" style="width:14px;"></i>name@email.com</div>
+              <div class="contact-item"><i class="fas fa-map-pin" style="width:14px;"></i>北京</div>
+            </div>
+            ${sec.skills.length ? `<div><div class="section-title">专业技能</div>${skillItems.slice(0,8).map(s => `<div style="margin-bottom:6px;"><div style="font-size:10px;opacity:0.8;">${s}</div><div class="skill-bar-bg"><div class="skill-bar-fill" style="width:${Math.floor(Math.random()*40+60)}%"></div></div></div>`).join('')}</div>` : ''}
+            ${sec.summary.length ? `<div><div class="section-title">个人简介</div><p style="font-size:10px;opacity:0.7;line-height:1.7;">${sec.summary[0]}</p></div>` : ''}
+          </div>
+          <div class="main-content">
+            ${sec.experience.length ? renderSection('工作经历', sec.experience, 'gradient') : ''}
+            ${sec.education.length ? renderSection('教育背景', sec.education, 'gradient') : ''}
+            ${sec.projects.length ? renderSection('项目经验', sec.projects, 'gradient') : ''}
+          </div>
+        </div>`;
+
+      } else if (tmpl === 'macaron') {
+        html = `<div class="tmpl-macaron">
+          <div class="header">
+            ${photoHTML}
+            <div class="name">${name}</div>
+            <div class="subtitle">${recruitLabel} · 目标岗位</div>
+            <div class="contact-row"><span>📞 138-0000-0000</span><span>✉️ name@email.com</span><span>📍 北京</span></div>
+          </div>
+          ${sec.summary.length ? `<div class="section-title">✨ 关于我</div><p class="entry-body">${sec.summary[0]}</p>` : ''}
+          ${sec.experience.length ? renderSection('💼 工作经历', sec.experience, 'macaron') : ''}
+          ${sec.education.length ? renderSection('🎓 教育背景', sec.education, 'macaron') : ''}
+          ${sec.projects.length ? renderSection('🚀 项目经验', sec.projects, 'macaron') : ''}
+          ${sec.skills.length ? `<div class="section-title">🛠 专业技能</div><div>${renderSkillTags(sec.skills, 'macaron')}</div>` : ''}
+        </div>`;
+
+      } else if (tmpl === 'tech') {
+        const skillItems = sec.skills.join(' ').split(/[,，、\s]+/).filter(Boolean);
+        const photoTech = state.photoDataUrl
+          ? `<div style="text-align:center;margin-bottom:12px;"><div style="display:inline-block;width:72px;height:72px;border-radius:50%;overflow:hidden;border:2px solid #30363d;background:#161b22;filter:grayscale(0.3);"><img src="${state.photoDataUrl}" style="width:100%;height:100%;object-fit:contain;display:block;"></div></div>`
+          : '';
+        html = `<div class="tmpl-tech">
+          <div class="top-bar"></div>
+          <div class="content">
+            ${photoTech}
+            <div class="name">${name}</div>
+            <div class="subtitle">> ${recruitLabel} · 目标岗位</div>
+            <div class="contact-row">
+              <span><i class="fas fa-phone"></i> 138-0000-0000</span>
+              <span><i class="fas fa-envelope"></i> name@email.com</span>
+              <span><i class="fas fa-map-pin"></i> Beijing, China</span>
+              <span><i class="fab fa-github"></i> github.com/${name.toLowerCase()}</span>
+            </div>
+            ${sec.summary.length ? `<div class="section-title">// about</div><p class="entry-body">${sec.summary[0]}</p>` : ''}
+            ${sec.experience.length ? renderSection('experience', sec.experience, 'tech') : ''}
+            ${sec.education.length ? renderSection('education', sec.education, 'tech') : ''}
+            ${sec.projects.length ? renderSection('projects', sec.projects, 'tech') : ''}
+            ${sec.skills.length ? `<div class="section-title">// tech stack</div><div>${renderSkillTags(sec.skills, 'tech')}</div>` : ''}
+          </div>
+        </div>`;
+
+      } else if (tmpl === 'chinoiserie') {
+        const photoCN = state.photoDataUrl
+          ? `<div style="text-align:center;margin-bottom:12px;"><div style="display:inline-block;width:76px;height:76px;border-radius:50%;overflow:hidden;border:2px solid #cd853f;background:#faf8f5;"><img src="${state.photoDataUrl}" style="width:100%;height:100%;object-fit:contain;display:block;"></div></div>`
+          : '';
+        html = `<div class="tmpl-chinoiserie">
+          <div class="left-border"></div>
+          <div class="inner">
+            <div class="header">
+              ${photoCN}
+              <div class="name">${name}</div>
+              <div class="subtitle">${recruitLabel} · 目标岗位</div>
+              <div class="contact-row"><span>📞 138-0000-0000</span><span>✉️ name@email.com</span><span>📍 北京</span></div>
+            </div>
+            ${sec.summary.length ? `<div class="section-title">个人简介</div><p class="entry-body">${sec.summary[0]}</p>` : ''}
+            ${sec.experience.length ? renderSection('工作经历', sec.experience, 'chinoiserie') : ''}
+            ${sec.education.length ? renderSection('教育背景', sec.education, 'chinoiserie') : ''}
+            ${sec.projects.length ? renderSection('项目经验', sec.projects, 'chinoiserie') : ''}
+            ${sec.skills.length ? `<div class="section-title">专业技能</div><div>${renderSkillTags(sec.skills, 'chinoiserie')}</div>` : ''}
+          </div>
+        </div>`;
+      }
+
+      container.innerHTML = html;
+      container.classList.add('locked');
+
+      // Make content editable (but locked via CSS)
+      container.querySelectorAll('p, div, h1, .section-title, .entry-header, .entry-sub, .entry-body, .name, .subtitle, .contact-row span, .contact-item').forEach(el => {
+        el.contentEditable = true;
+        el.classList.add('cursor-text');
+      });
+    }
+
+    // ========== EXPORT PDF ==========
+    function exportPDF() {
+      const el = document.getElementById('resumePreview');
+      if (!el.querySelector('.tmpl-editorial') && !el.querySelector('.tmpl-gradient') && !el.querySelector('.tmpl-macaron') && !el.querySelector('.tmpl-tech') && !el.querySelector('.tmpl-chinoiserie')) {
+        showToast('请先生成简历内容'); return;
+      }
+
+      showToast('📄 正在生成 PDF...');
+      el.classList.remove('locked');
+
+      const opt = {
+        margin: [10, 10, 10, 10],
+        filename: 'JobCraft_优化简历.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(el).save().then(() => {
+        el.classList.add('locked');
+        showToast('✅ PDF 导出成功');
+      }).catch(e => {
+        el.classList.add('locked');
+        showToast('导出失败: ' + e.message);
+      });
+    }
+
+    // ========== UNLOCK / PAYMENT ==========
+    let _selectedPlan = 0;
+
+    function selectUnlockPlan(plan) {
+      _selectedPlan = plan;
+      // Reset all radios
+      document.querySelectorAll('[id$=radio]').forEach(el => {
+        el.className = 'w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center';
+        el.innerHTML = '';
+      });
+      // Set selected
+      const radio = document.getElementById('plan' + plan + 'radio');
+      if (radio) {
+        radio.className = 'w-4 h-4 rounded-full border-2 border-amber-500 flex items-center justify-center';
+        radio.innerHTML = '<span class="w-2 h-2 rounded-full bg-amber-500"></span>';
+      }
+      const labels = { 1: '单次 ¥3.9', 3: '3 次 ¥6.9', 999: '永久 ¥19.9' };
+      document.getElementById('unlockPayBtn').textContent = '支付 ' + (labels[plan] || '');
+      document.getElementById('unlockPayBtn').disabled = false;
+    }
+
+    function showUnlockDialog() {
+      const el = document.getElementById('resumePreview');
+      if (!el.querySelector('.tmpl-editorial') && !el.querySelector('.tmpl-gradient') && !el.querySelector('.tmpl-macaron') && !el.querySelector('.tmpl-tech') && !el.querySelector('.tmpl-chinoiserie')) {
+        showToast('请先生成简历内容'); return;
+      }
+      document.getElementById('unlockDialog').classList.remove('hidden');
+    }
+
+    function closeUnlockDialog() {
+      document.getElementById('unlockDialog').classList.add('hidden');
+      _selectedPlan = 0;
+      document.getElementById('unlockPayBtn').textContent = '请先选择套餐';
+      document.getElementById('unlockPayBtn').disabled = true;
+      document.querySelectorAll('[id$=radio]').forEach(el => {
+        el.className = 'w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center';
+        el.innerHTML = '';
+      });
+    }
+
+    function payUnlock() {
+      if (!_selectedPlan) { showToast('请先选择套餐'); return; }
+
+      // Check local storage for already purchased
+      const paid = localStorage.getItem('jobcraft_paid');
+      if (paid) {
+        const paidData = JSON.parse(paid);
+        if (paidData.type === 'permanent' || paidData.remaining > 0) {
+          showToast('🎉 你已购买过，直接导出 PDF');
+          closeUnlockDialog();
+          exportPDF();
+          return;
+        }
+      }
+
+      showToast('🔗 正在跳转支付...');
+
+      // Simulate payment — in real app, integrate 微信支付/支付宝
+      setTimeout(() => {
+        const plans = { 1: { name: '单次', remaining: 1 }, 3: { name: '3 次', remaining: 3 }, 999: { name: '永久', remaining: 999, type: 'permanent' } };
+        const plan = plans[_selectedPlan] || plans[1];
+        const paidData = paid ? JSON.parse(paid) : { remaining: 0 };
+
+        if (plan.type === 'permanent') {
+          paidData.type = 'permanent';
+          paidData.remaining = 999;
+        } else {
+          paidData.remaining = (paidData.remaining || 0) + plan.remaining;
+          paidData.type = 'count';
+        }
+        paidData.totalPaid = (paidData.totalPaid || 0) + _selectedPlan;
+
+        localStorage.setItem('jobcraft_paid', JSON.stringify(paidData));
+        closeUnlockDialog();
+        showToast('✅ 支付成功！正在导出 PDF...');
+        setTimeout(() => exportPDF(), 500);
+      }, 1500);
+    }
+
+    // Check remaining uses on load
+    function checkRemaining() {
+      try {
+        const paid = localStorage.getItem('jobcraft_paid');
+        if (paid) {
+          const data = JSON.parse(paid);
+          if (data.type === 'permanent') return;
+          if (data.remaining > 0) return;
+          // Expired — clean up
+          localStorage.removeItem('jobcraft_paid');
+        }
+      } catch(e) {}
+    }
+
+    // ========== INTERVIEW ==========
+    async function generateQuestions() {
+      const resumeContent = state.resumeText || document.getElementById('resumeText').value;
+      if (!resumeContent) { showToast('请先上传简历'); return; }
+      if (!state.jdText) { showToast('请粘贴目标岗位 JD'); return; }
+
+      // Read customization
+      const company = document.getElementById('intvCompany').value;
+      const level = document.getElementById('intvLevel').value;
+      const style = document.getElementById('intvStyle').value;
+      const lang = document.getElementById('intvLang').value;
+
+      document.getElementById('interviewLoading').classList.remove('hidden');
+      document.getElementById('interviewEmpty').classList.add('hidden');
+      document.getElementById('questionList').innerHTML = '';
+
+      const companyLabels = { '大厂': 'BAT/字节跳动/华为等大厂', '外企': '微软/Google/亚马逊等外企', '创业': '0-100人创业公司', '国企': '国企/事业单位', '金融': '金融/银行行业', '咨询': '咨询/四大' };
+      const levelLabels = { 'junior': '初级（应届/1-3年）', 'mid': '中级（3-5年）', 'senior': '高级（5-10年）', 'lead': '资深/Leader（10年+）' };
+      const styleLabels = { 'strict': '高压面试，抠细节，压力测试', 'friendly': '温和引导型，给提示带节奏', 'behavior': '全情景行为面试题', 'technical': '纯技术深度追问' };
+
+      const customSection = [
+        company ? `目标公司类型：${companyLabels[company] || company}` : '',
+        level ? `候选人级别：${levelLabels[level] || level}` : '',
+        style ? `面试风格：${styleLabels[style] || style}` : '',
+      ].filter(Boolean).join('\n');
+
+      const prompt = `你是一位资深HR面试官和招聘专家。请根据以下信息，模拟真实面试场景，按3个面试轮次生成共12道题（每轮4题）。
+
+**核心要求**：每道题必须基于简历中的具体细节来出题，不能出任何通用题目。每道题都要让候选人感觉"面试官认真看过我的简历"。
+
+${customSection ? '【面试定制要求】\n' + customSection + '\n' : ''}
+
+简历原文：
+${resumeContent}
+
+目标岗位JD：
+${state.jdText}
+
+招聘类型：${state.recruitType === 'intern' ? '实习' : state.recruitType === 'campus' ? '校招' : '社招'}
+
+3个面试轮次说明：
+
+第1轮 "HR 面"（面试官：HR）：
+- 考察点：简历疑点挖掘、跳槽动机、空窗期、学历断层、薪资期望、稳定性
+- 每题必须引用简历中的具体信息，追问细节
+- 例如："我看到你在XX公司只待了X个月，原因是？"而不是"请描述你的工作经历"
+
+第2轮 "技术/业务主管面"（面试官：直属主管）：
+- 考察点：技术深度、项目细节、量化数据真实性、技术选型理由、遇到的具体问题
+- 每题必须引用简历中的项目名称、技术栈、数据
+- 例如："你说在XX项目用了XX技术，当时为什么选它？遇到了什么坑？"而不是"请介绍你的一个项目"
+
+第3轮 "总监/交叉面"（面试官：部门总监或跨部门负责人）：
+- 考察点：业务理解、软素质、学习能力、跨部门协作、长期潜力
+- 结合JD中的业务要求来出题
+
+请输出JSON格式（不要markdown代码块标记）：
+{
+  "sets": [
+    {
+      "setName": "HR 面 · 疑点挖掘",
+      "icon": "🔍",
+      "description": "面试官：HR  |  考察简历真实度、稳定性、求职动机",
+      "questions": [
+        {
+          "id": 1,
+          "question": "基于简历具体细节的面试题",
+          "difficulty": "简单/中等/困难",
+          "targetSkill": "考察点",
+          "followUp": "HR可能追问的问题（1-2个）",
+          "redFlag": "如果回答不好，HR会扣分的关键点"
+        }
+      ]
+    },
+    {
+      "setName": "技术/业务主管面",
+      "icon": "⚙️",
+      "description": "面试官：直属主管  |  考察技术深度、项目实战、问题解决能力",
+      "questions": [...]
+    },
+    {
+      "setName": "总监/交叉面",
+      "icon": "🎯",
+      "description": "面试官：部门总监  |  考察业务理解、软素质、长期潜力",
+      "questions": [...]
+    }
+  ]
+}`;
+
+      const intvLang = document.getElementById('intvLang').value;
+      const langInstr = intvLang === 'en' ? 'IMPORTANT: Output all questions and content in English.'
+        : intvLang === 'zh' ? '请使用中文输出所有内容。'
+        : langInstruction();
+      const result = await callAI([
+        { role: 'system', content: '你是一位有10年经验的资深面试官。每道题必须引用简历中的具体内容，不能出泛泛的通用题。要像真HR一样抠简历细节和疑点。' + langInstr },
+        { role: 'user', content: prompt }
+      ], 0.4);
+
+      document.getElementById('interviewLoading').classList.add('hidden');
+
+      if (!result) { document.getElementById('interviewEmpty').classList.remove('hidden'); return; }
+
+      try {
+        const data = parseJSONStrict(result);
+        state.questions = data.sets || [];
+        renderQuestions();
+      } catch (e) {
+        showToast('解析面试题失败，请重试');
+        document.getElementById('interviewEmpty').classList.remove('hidden');
+      }
+    }
+
+    function renderQuestions() {
+      const list = document.getElementById('questionList');
+      list.innerHTML = '';
+      if (!state.questions.length) {
+        document.getElementById('interviewEmpty').classList.remove('hidden');
+        return;
+      }
+      state.questions.forEach((set, setIdx) => {
+        // Set header
+        const setDiv = document.createElement('div');
+        setDiv.className = 'border border-gray-100 rounded-xl overflow-hidden';
+        let html = `
+          <div class="bg-gradient-to-r from-purple-50 to-blue-50 px-4 py-3 flex items-center gap-3 border-b border-gray-100">
+            <span class="text-lg">${set.icon || '📌'}</span>
+            <div>
+              <h3 class="font-semibold text-sm text-gray-800">${set.setName || '分类'}</h3>
+              <p class="text-[10px] text-gray-400">${set.description || ''}</p>
+            </div>
+            <span class="ml-auto text-[10px] bg-white/70 text-gray-500 px-2 py-0.5 rounded-full">${(set.questions || []).length} 题</span>
+          </div>
+          <div class="divide-y divide-gray-50">`;
+
+        (set.questions || []).forEach((q, qIdx) => {
+          const difficultyColors = { '简单': 'bg-green-50 text-green-600', '中等': 'bg-yellow-50 text-yellow-700', '困难': 'bg-red-50 text-red-600' };
+          const diffColor = difficultyColors[q.difficulty] || 'bg-gray-100 text-gray-500';
+          html += `
+            <div class="p-4">
+              <div class="flex items-start gap-3">
+                <span class="bg-purple-100 text-purple-600 rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">${qIdx + 1}</span>
+                <div class="flex-1">
+                  <div class="flex items-center gap-2 mb-1 flex-wrap">
+                    <span class="text-[10px] ${diffColor} px-1.5 py-0.5 rounded font-medium">${q.difficulty || '中等'}</span>
+                    <span class="text-[10px] text-gray-400">🎯 ${q.targetSkill || ''}</span>
+                  </div>
+                  <p class="font-medium text-sm text-gray-800 mb-2">${q.question}</p>
+                  ${q.followUp ? `<div class="text-[10px] text-orange-600 bg-orange-50 px-2 py-1 rounded mb-1">🔍 面试官追问：${q.followUp}</div>` : ''}
+                  ${q.redFlag ? `<div class="text-[10px] text-red-500 bg-red-50 px-2 py-1 rounded mb-2">⚠️ 扣分项：${q.redFlag}</div>` : ''}
+                  <textarea id="answer-${setIdx}-${qIdx}" class="w-full border border-gray-200 rounded-lg px-3 py-2 text-xs" rows="3" placeholder="输入你的回答..."></textarea>
+                  <div id="answerResult-${setIdx}-${qIdx}" class="hidden mt-2 p-3 bg-gray-50 rounded-lg text-xs space-y-1"></div>
+                  <button onclick="analyzeAnswer(${setIdx},${qIdx})" class="mt-2 text-xs bg-purple-100 text-purple-600 px-3 py-1 rounded-lg hover:bg-purple-200 transition">
+                    <i class="fas fa-robot mr-1"></i>AI 分析回答
+                  </button>
+                </div>
+              </div>
+            </div>`;
+        });
+
+        html += `</div></div>`;
+        setDiv.innerHTML = html;
+        list.appendChild(setDiv);
+      });
+    }
+
+    async function analyzeAnswer(setIdx, qIdx) {
+      const set = state.questions[setIdx];
+      const q = set.questions[qIdx];
+      const answer = document.getElementById('answer-' + setIdx + '-' + qIdx).value;
+      if (!answer.trim()) { showToast('请先输入你的回答'); return; }
+
+      const resultDiv = document.getElementById('answerResult-' + setIdx + '-' + qIdx);
+      resultDiv.classList.remove('hidden');
+      resultDiv.innerHTML = '<div class="loading-spinner mx-auto"></div><p class="text-center text-gray-400 mt-1">AI 正在分析...</p>';
+
+      const prompt = `你是一位面试辅导专家。请分析以下面试回答，给出评分和改进建议。
+
+面试题：${q.question}
+候选人的回答：${answer}
+
+请输出JSON格式（不要markdown代码块标记）：
+{
+  "score": 0-100的整数,
+  "strengths": ["亮点1", "亮点2"],
+  "improvements": ["改进建议1", "改进建议2"],
+  "referenceAnswer": "参考答案内容"
+}`;
+
+      const result = await callAI([
+        { role: 'system', content: '你是一个面试辅导专家，请严格按照JSON格式输出分析结果。' + langInstruction() },
+        { role: 'user', content: prompt }
+      ], 0.3);
+
+      if (!result) { resultDiv.innerHTML = '<p class="text-red-500">分析失败，请重试</p>'; return; }
+
+      try {
+        const data = parseJSONStrict(result);
+
+        resultDiv.innerHTML = `
+          <div class="flex items-center gap-2 mb-1">
+            <span class="font-semibold">评分：</span>
+            <span class="text-lg font-bold ${data.score >= 70 ? 'text-green-600' : data.score >= 40 ? 'text-yellow-600' : 'text-red-600'}">${data.score}</span>
+            <span class="text-gray-400">/ 100</span>
+          </div>
+          <div><span class="font-semibold">💡 亮点：</span>${(data.strengths || []).map(s => '<span class="inline-block bg-green-50 text-green-700 px-2 py-0.5 rounded mr-1 mb-1">' + s + '</span>').join('')}</div>
+          <div><span class="font-semibold">📈 改进：</span>${(data.improvements || []).map(s => '<span class="inline-block bg-yellow-50 text-yellow-700 px-2 py-0.5 rounded mr-1 mb-1">' + s + '</span>').join('')}</div>
+          <div class="mt-1 p-2 bg-blue-50 rounded"><span class="font-semibold text-blue-700">📖 参考答案：</span><span class="text-blue-600">${data.referenceAnswer || ''}</span></div>
+        `;
+      } catch (e) {
+        resultDiv.innerHTML = '<p class="text-red-500">解析结果失败</p>';
+      }
+    }
+
+    // ========== TOAST ==========
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('hidden');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.add('hidden'), 3000);
+    }
+  </script>
+</body>
+</html>
