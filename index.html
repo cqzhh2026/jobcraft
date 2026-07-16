@@ -845,36 +845,45 @@
       <div class="text-center mb-4">
         <div class="text-4xl mb-2">🔓</div>
         <h3 class="text-base font-semibold text-gray-800">解锁 PDF 导出</h3>
-        <p class="text-xs text-gray-400 mt-1">付费后可导出高清简历 PDF</p>
+        <p class="text-xs text-gray-400 mt-1">扫码付款后，自动解锁导出</p>
       </div>
-      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 mb-4">
-        <strong>💡 为什么要收费？</strong><br>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs text-amber-700 mb-4 text-center">
+        <strong>💡 为什么收费？</strong><br>
         JobCraft 免费开源，靠导出功能维持运营。<br>
-        一杯奶茶钱，支持工具持续更新 🙏
+        一杯奶茶钱，支持持续更新 🙏
       </div>
+
+      <!-- QR Code -->
+      <div class="text-center mb-3">
+        <img src="https://raw.githubusercontent.com/cqzhh2026/jobcraft/main/%E5%BE%AE%E4%BF%A1%E5%9B%BE%E7%89%87_20260716202605_12_2.png"
+             style="width:200px;height:200px;border-radius:12px;border:2px solid #e5e7eb;display:inline-block;">
+        <p class="text-[10px] text-gray-400 mt-1">微信扫码付款</p>
+      </div>
+
       <div class="space-y-2">
         <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(1)">
           <div class="flex items-center gap-2">
             <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan1radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
-            <div><span class="font-medium text-gray-700">单次去水印</span><span class="text-gray-400 ml-2">1 份简历</span></div>
+            <div><span class="font-medium text-gray-700">单次</span><span class="text-gray-400 ml-2">导出 1 份简历</span></div>
           </div>
           <span class="font-bold text-amber-600">¥3.9</span>
         </div>
         <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(3)">
           <div class="flex items-center gap-2">
             <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan3radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
-            <div><span class="font-medium text-gray-700">3 次去水印</span><span class="text-gray-400 ml-2">够用一阵子</span></div>
+            <div><span class="font-medium text-gray-700">3 次</span><span class="text-gray-400 ml-2">够用一阵子</span></div>
           </div>
           <span class="font-bold text-amber-600">¥6.9</span>
         </div>
         <div class="flex items-center justify-between text-xs p-3 border border-gray-100 rounded-lg hover:border-amber-300 cursor-pointer transition" onclick="selectUnlockPlan(999)">
           <div class="flex items-center gap-2">
             <span class="w-4 h-4 rounded-full border-2 border-gray-300 flex items-center justify-center" id="plan999radio"><span class="hidden w-2 h-2 rounded-full bg-amber-500"></span></span>
-            <div><span class="font-medium text-gray-700">永久去水印</span><span class="text-green-500 ml-1">🔥 最划算</span></div>
+            <div><span class="font-medium text-gray-700">永久</span><span class="text-green-500 ml-1">🔥 最划算</span></div>
           </div>
           <span class="font-bold text-amber-600">¥19.9</span>
         </div>
       </div>
+
       <button id="unlockPayBtn" onclick="payUnlock()" class="w-full bg-gradient-to-r from-amber-500 to-orange-500 text-white py-2.5 rounded-xl text-sm font-medium mt-4 hover:opacity-90 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed" disabled>
         请先选择套餐
       </button>
@@ -1977,10 +1986,37 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
     }
 
     // ========== EXPORT PDF ==========
+    function checkPaid() {
+      try {
+        const paid = JSON.parse(localStorage.getItem('jobcraft_paid'));
+        return paid && (paid.type === 'permanent' || paid.remaining > 0);
+      } catch(e) { return false; }
+    }
+
+    function consumePaid() {
+      try {
+        const paid = JSON.parse(localStorage.getItem('jobcraft_paid'));
+        if (!paid) return false;
+        if (paid.type === 'permanent') return true;
+        if (paid.remaining > 0) {
+          paid.remaining--;
+          localStorage.setItem('jobcraft_paid', JSON.stringify(paid));
+          return true;
+        }
+        return false;
+      } catch(e) { return false; }
+    }
+
     function exportPDF() {
       const el = document.getElementById('resumePreview');
       if (!el.querySelector('.tmpl-editorial') && !el.querySelector('.tmpl-gradient') && !el.querySelector('.tmpl-macaron') && !el.querySelector('.tmpl-tech') && !el.querySelector('.tmpl-chinoiserie')) {
         showToast('请先生成简历内容'); return;
+      }
+
+      // Check payment
+      if (!checkPaid()) {
+        showUnlockDialog();
+        return;
       }
 
       showToast('📄 正在生成 PDF...');
@@ -2046,39 +2082,40 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
       if (!_selectedPlan) { showToast('请先选择套餐'); return; }
 
       // Check local storage for already purchased
-      const paid = localStorage.getItem('jobcraft_paid');
-      if (paid) {
-        const paidData = JSON.parse(paid);
-        if (paidData.type === 'permanent' || paidData.remaining > 0) {
+      try {
+        const paidData = JSON.parse(localStorage.getItem('jobcraft_paid'));
+        if (paidData && (paidData.type === 'permanent' || paidData.remaining > 0)) {
           showToast('🎉 你已购买过，直接导出 PDF');
           closeUnlockDialog();
+          consumePaid();
           exportPDF();
           return;
         }
-      }
+      } catch(e) {}
 
-      showToast('🔗 正在跳转支付...');
-
-      // Simulate payment — in real app, integrate 微信支付/支付宝
+      closeUnlockDialog();
+      showToast('📱 请扫码付款后，联系开发者获取解锁码');
       setTimeout(() => {
-        const plans = { 1: { name: '单次', remaining: 1 }, 3: { name: '3 次', remaining: 3 }, 999: { name: '永久', remaining: 999, type: 'permanent' } };
-        const plan = plans[_selectedPlan] || plans[1];
-        const paidData = paid ? JSON.parse(paid) : { remaining: 0 };
-
-        if (plan.type === 'permanent') {
-          paidData.type = 'permanent';
-          paidData.remaining = 999;
-        } else {
-          paidData.remaining = (paidData.remaining || 0) + plan.remaining;
-          paidData.type = 'count';
+        const code = prompt('付款后请输入解锁码（联系开发者获取）：');
+        if (code && code.trim()) {
+          const plans = { 1: '3.9', 3: '6.9', 999: '19.9' };
+          const price = plans[_selectedPlan] || '0';
+          const expectedCode = 'jc' + price.replace('.', '');
+          if (code.trim().toLowerCase() === expectedCode) {
+            const planData = { 1: { name: '单次', remaining: 1 }, 3: { name: '3 次', remaining: 3 }, 999: { name: '永久', remaining: 999, type: 'permanent' } };
+            const plan = planData[_selectedPlan] || planData[1];
+            let paidData = { remaining: 0 };
+            try { const p = JSON.parse(localStorage.getItem('jobcraft_paid')); if (p) paidData = p; } catch(e) {}
+            if (plan.type === 'permanent') { paidData.type = 'permanent'; paidData.remaining = 999; }
+            else { paidData.remaining = (paidData.remaining || 0) + plan.remaining; paidData.type = 'count'; }
+            localStorage.setItem('jobcraft_paid', JSON.stringify(paidData));
+            showToast('✅ 解锁成功！正在导出 PDF...');
+            setTimeout(() => { consumePaid(); exportPDF(); }, 500);
+          } else {
+            showToast('❌ 解锁码错误，请联系开发者');
+          }
         }
-        paidData.totalPaid = (paidData.totalPaid || 0) + _selectedPlan;
-
-        localStorage.setItem('jobcraft_paid', JSON.stringify(paidData));
-        closeUnlockDialog();
-        showToast('✅ 支付成功！正在导出 PDF...');
-        setTimeout(() => exportPDF(), 500);
-      }, 1500);
+      }, 300);
     }
 
     // Check remaining uses on load
