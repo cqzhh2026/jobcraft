@@ -2103,10 +2103,10 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
       setTimeout(() => {
         const code = prompt('付款后加微信 18648325311 获取解锁码，输入解锁码：');
         if (code && code.trim()) {
-          const plans = { 1: '3.9', 3: '6.9', 999: '19.9' };
-          const price = plans[_selectedPlan] || '0';
-          const expectedCode = 'jc' + price.replace('.', '');
-          if (code.trim().toLowerCase() === expectedCode) {
+          // Check against the admin-set code in localStorage
+          const stored = localStorage.getItem('jobcraft_active_code');
+          if (stored && code.trim().toUpperCase() === stored.toUpperCase()) {
+            localStorage.removeItem('jobcraft_active_code');
             const planData = { 1: { name: '单次', remaining: 1 }, 3: { name: '3 次', remaining: 3 }, 999: { name: '永久', remaining: 999, type: 'permanent' } };
             const plan = planData[_selectedPlan] || planData[1];
             let paidData = { remaining: 0 };
@@ -2121,6 +2121,18 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
           }
         }
       }, 300);
+    }
+
+    // Admin: generate a one-time unlock code.
+    // When user pays, open browser console (F12), type:
+    // genCode('单次')  →  returns "X7K3P9", send this to user
+    function genCode(planName) {
+      const planMap = { '单次': 1, '3次': 3, '永久': 999 };
+      const plan = planMap[planName] || 1;
+      const code = Math.random().toString(36).substring(2, 8).toUpperCase();
+      localStorage.setItem('jobcraft_active_code', code);
+      showToast('🔑 解锁码: ' + code + '（发给用户）');
+      return code;
     }
 
     // Check remaining uses on load
