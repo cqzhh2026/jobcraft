@@ -2099,9 +2099,9 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
       } catch(e) {}
 
       closeUnlockDialog();
-      showToast('📱 请扫码付款后，联系开发者获取解锁码');
+      showToast('📱 请扫码付款后，加微信 18648325311 获取解锁码');
       setTimeout(() => {
-        const code = prompt('付款后请输入解锁码（联系开发者获取）：');
+        const code = prompt('付款后加微信 18648325311 获取解锁码，输入解锁码：');
         if (code && code.trim()) {
           const plans = { 1: '3.9', 3: '6.9', 999: '19.9' };
           const price = plans[_selectedPlan] || '0';
@@ -2117,7 +2117,7 @@ ${JSON.stringify(state.modGuide || {}, null, 2)}
             showToast('✅ 解锁成功！正在导出 PDF...');
             setTimeout(() => { consumePaid(); exportPDF(); }, 500);
           } else {
-            showToast('❌ 解锁码错误，请联系开发者');
+            showToast('❌ 解锁码错误，请加微信 18648325311 重试');
           }
         }
       }, 300);
